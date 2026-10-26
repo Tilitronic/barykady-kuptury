@@ -72,6 +72,27 @@ describe("ReaderControls — unified stepper sliders", () => {
     }
   });
 
+  it("wraps each −/+ pair in a named button group", async () => {
+    const wrapper = await mountControls();
+
+    const names = {
+      "control-text-size": "Text size",
+      "control-measure": "Line width",
+      "control-line-spacing": "Line spacing"
+    } as const;
+
+    for (const [id, name] of Object.entries(names)) {
+      const group = section(wrapper, id).get('[role="group"]');
+      expect(group.attributes("aria-label")).toBe(name);
+      expect(group.findAll("button.q-btn")).toHaveLength(2);
+    }
+
+    // Reset is a BkButton on the seam, not a hand-rolled button.
+    expect(wrapper.get('[data-testid="control-reset"]').classes()).toContain(
+      "q-btn"
+    );
+  });
+
   it("shows a ruler of per-step ticks with visible min/max labels", async () => {
     const wrapper = await mountControls();
 

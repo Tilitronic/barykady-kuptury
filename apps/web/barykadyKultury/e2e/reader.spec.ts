@@ -291,7 +291,7 @@ test.describe("unified reader", () => {
 
     await page
       .getByTestId("reader-language")
-      .getByRole("button", { name: "Polski" })
+      .getByRole("radio", { name: "Polski" })
       .click();
 
     await expect(page).toHaveURL(

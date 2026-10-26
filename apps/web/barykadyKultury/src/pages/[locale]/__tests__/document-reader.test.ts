@@ -159,10 +159,12 @@ describe("document reader (T-040)", () => {
     });
     const wrapper = await mountReader(fake.client);
 
-    const plButton = wrapper.get(
-      '[data-testid="reader-language"] button[lang="pl"]'
+    // The language chips are a radiogroup (D-49); the autonym span carries
+    // the per-option lang and a click anywhere in the chip activates it.
+    const plOption = wrapper.get(
+      '[data-testid="reader-language"] span[lang="pl"]'
     );
-    await plButton.trigger("click");
+    await plOption.trigger("click");
     await flushPromises();
 
     const route = wrapper.vm.$router.currentRoute.value;

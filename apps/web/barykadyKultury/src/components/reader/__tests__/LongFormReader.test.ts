@@ -1,3 +1,4 @@
+import { nextTick } from "vue";
 import { describe, expect, it } from "vitest";
 import { Quasar } from "quasar";
 
@@ -144,12 +145,14 @@ const AST: ReaderDocumentV1 = {
 async function mountReader(
   // The SFC's $props resolves to `{}` under vue-tsc's generic inference here;
   // the runtime contract is asserted through the mounted DOM, not the type.
-  props: Record<string, unknown> = {}
+  props: Record<string, unknown> = {},
+  options: { attachTo?: Element } = {}
 ) {
   const fake = createFakeSupabase({});
   const wrapper = await mountWithPlugins(LongFormReader, {
     plugins: [Quasar],
     supabase: fake.client,
+    ...(options.attachTo === undefined ? {} : { attachTo: options.attachTo }),
     props: {
       title: "Regulations",
       description: null,
@@ -335,21 +338,37 @@ describe("legacy fallback (D-38)", () => {
 });
 
 describe("content-language selector (D-27)", () => {
-  it("lists only available locales, marks the current one, sets lang", async () => {
+  it("is a labelled radiogroup that marks the current language and its lang", async () => {
     const wrapper = await mountReader({
       availableLocales: ["en", "uk"] as never,
       contentLocale: "uk" as never
     });
 
-    const buttons = wrapper.findAll('[data-testid="reader-language"] button');
-    const labels = buttons.map(b => b.text());
-    expect(labels).toEqual(["English", "Українська"]);
+    const group = wrapper.get(
+      '[data-testid="reader-language"] [role="radiogroup"]'
+    );
+    expect(group.attributes("aria-labelledby")).toBe("reader-language-label");
+    expect(wrapper.get("#reader-language-label").text()).toBe(
+      "Reading language"
+    );
+
+    const radios = wrapper.findAll(
+      '[data-testid="reader-language"] [role="radio"]'
+    );
+    expect(radios.map(radio => radio.text())).toEqual([
+      "English",
+      "Українська"
+    ]);
+
+    // The old aria-current contract is now the radiogroup's aria-checked;
+    // the per-option lang stays on the label span (WCAG 3.1.2).
+    const current = wrapper.get(
+      '[data-testid="reader-language"] [role="radio"][aria-checked="true"]'
+    );
+    expect(current.get('span[lang="uk"]').text()).toBe("Українська");
     expect(
-      wrapper
-        .find('[data-testid="reader-language"] button[lang="uk"]')
-        .attributes("aria-current")
-    ).toBe("true");
-    expect(wrapper.find('button[lang="pl"]').exists()).toBe(false);
+      wrapper.find('[data-testid="reader-language"] span[lang="pl"]').exists()
+    ).toBe(false);
   });
 
   it("emits changeLocale without touching the route", async () => {
@@ -357,7 +376,8 @@ describe("content-language selector (D-27)", () => {
       availableLocales: ["en", "pl"] as never
     });
 
-    await wrapper.get('button[lang="pl"]').trigger("click");
+    // Clicking the autonym must activate its radio, not just the dot.
+    await wrapper.get('span[lang="pl"]').trigger("click");
 
     expect(wrapper.emitted("change-locale")?.[0]).toEqual(["pl"]);
   });
@@ -421,11 +441,37 @@ describe("states", () => {
     expect(wrapper.get('[role="status"]').text()).toBe("Loading…");
   });
 
-  it("offers retry on unavailable", async () => {
+  it("offers retry on unavailable as an outline BkButton", async () => {
     const wrapper = await mountReader({ status: "unavailable" as never });
+    const retry = wrapper.get('button[aria-label="Try again"]');
 
-    await wrapper.get('button[aria-label="Try again"]').trigger("click");
+    expect(retry.classes()).toContain("q-btn--outline");
+
+    await retry.trigger("click");
     expect(wrapper.emitted("retry")).toHaveLength(1);
+  });
+
+  it("moves focus to the loading status when retry replaces the button", async () => {
+    // Focus only has meaning on an attached DOM: mount into the body so a
+    // button that unmounts would genuinely drop focus to <body>.
+    const wrapper = await mountReader(
+      { status: "unavailable" as never },
+      { attachTo: document.body }
+    );
+
+    const retry = wrapper.get<HTMLElement>('button[aria-label="Try again"]');
+    retry.element.focus();
+    await retry.trigger("click");
+
+    await wrapper.setProps({ status: "loading" });
+    await nextTick();
+
+    expect(wrapper.find('button[aria-label="Try again"]').exists()).toBe(false);
+    const status = wrapper.get<HTMLElement>('[role="status"]');
+    expect(status.attributes("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(status.element);
+
+    wrapper.unmount();
   });
 
   it("shows the explicit unsupported state", async () => {

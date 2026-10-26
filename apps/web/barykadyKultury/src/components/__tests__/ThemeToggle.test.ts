@@ -1,20 +1,21 @@
-import { mount, VueWrapper } from "@vue/test-utils";
+import { nextTick } from "vue";
+import type { VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import ThemeToggle from "@/components/ThemeToggle.vue";
 import { THEME_STORAGE_KEY } from "@/features/theme/theme";
 import { themeController } from "@/features/theme/themeRuntime";
-import { createTestI18n } from "@/test-utils/mount";
+import { mountWithPlugins } from "@/test-utils/mount";
 
 /**
  * Component contract for the theme control (docs/PRODUCT_REQUIREMENTS.md §3,
  * docs/DESIGN_SYSTEM.md §5/§6).
  *
  * The control is a labelled ON/OFF switch (user decision, brand-fixes
- * series): a native `input[type=checkbox]` with `role="switch"`, wrapped in
- * the `<label>` that carries the visible text — so the accessible name is
- * exactly the visible words (WCAG 2.5.3). The tests assert:
- *  - one switch control, no fieldset/radiogroup remnants;
+ * series), now rendered through BkToggle/QToggle. The seam owns the
+ * `role="switch"` surface and the brand colour; Quasar owns the keyboard
+ * contract. The tests assert:
+ *  - one switch control, named by the visible localized label (WCAG 2.5.3);
  *  - `aria-checked` mirrors the RESOLVED theme (system-following included);
  *  - activation pins the override through the real controller and persists
  *    to `localStorage[THEME_STORAGE_KEY]`;
@@ -35,18 +36,12 @@ const SWITCH_NAMES: Record<Locale, string> = {
   uk: "Темний режим"
 };
 
-function mountToggle(locale: Locale = "en") {
-  return mount(ThemeToggle, {
-    global: { plugins: [createTestI18n(locale)] }
-  });
+async function mountToggle(locale: Locale = "en") {
+  return mountWithPlugins(ThemeToggle, { locale });
 }
 
-function switchInput(wrapper: VueWrapper) {
-  return wrapper.get('input[type="checkbox"]');
-}
-
-function isChecked(wrapper: VueWrapper): boolean {
-  return (switchInput(wrapper).element as HTMLInputElement).checked;
+function switchControl(wrapper: VueWrapper) {
+  return wrapper.get('[role="switch"]');
 }
 
 describe("ThemeToggle — labelled dark-mode switch", () => {
@@ -56,58 +51,62 @@ describe("ThemeToggle — labelled dark-mode switch", () => {
     themeController.setOverride(null);
   });
 
-  it("is a single native checkbox exposed as a switch, named by its visible label", () => {
-    const wrapper = mountToggle();
-    const input = switchInput(wrapper);
+  it("is a single switch named by its visible label", async () => {
+    const wrapper = await mountToggle();
+    const control = switchControl(wrapper);
 
-    expect(input.attributes("role")).toBe("switch");
-    expect(["true", "false"]).toContain(input.attributes("aria-checked"));
+    expect(control.attributes("role")).toBe("switch");
+    expect(["true", "false"]).toContain(control.attributes("aria-checked"));
 
-    // The control lives inside its label; the label's only text is the
-    // visible name (no hidden extras), so accessible name == visible text.
-    const label = wrapper.get("label");
-    expect(label.find('input[type="checkbox"]').exists()).toBe(true);
-    expect(label.text().trim()).toBe(SWITCH_NAMES.en);
+    // The visible label is the name source; Quasar mirrors that same text
+    // into aria-label, so the two can never drift (WCAG 2.5.3).
+    expect(control.get(".q-toggle__label").text().trim()).toBe(SWITCH_NAMES.en);
+    expect(control.attributes("aria-label")).toBe(SWITCH_NAMES.en);
 
-    // Radiogroup remnants are gone.
+    // Radiogroup/fieldset remnants are gone.
     expect(wrapper.find("fieldset").exists()).toBe(false);
     expect(wrapper.find("legend").exists()).toBe(false);
     expect(wrapper.findAll('input[type="radio"]')).toHaveLength(0);
   });
 
-  it("mirrors the RESOLVED theme, not just the stored override", () => {
+  it("mirrors the RESOLVED theme, not just the stored override", async () => {
     themeController.setOverride("dark");
-    let wrapper = mountToggle();
-    expect(isChecked(wrapper)).toBe(true);
-    expect(switchInput(wrapper).attributes("aria-checked")).toBe("true");
+    const wrapper = await mountToggle();
+    expect(switchControl(wrapper).attributes("aria-checked")).toBe("true");
 
     themeController.setOverride("light");
-    wrapper = mountToggle();
-    expect(isChecked(wrapper)).toBe(false);
-    expect(switchInput(wrapper).attributes("aria-checked")).toBe("false");
+    await nextTick();
+    expect(switchControl(wrapper).attributes("aria-checked")).toBe("false");
   });
 
   it("activating the switch pins the opposite override and persists it", async () => {
     themeController.setOverride("light");
-    const wrapper = mountToggle();
+    const wrapper = await mountToggle();
 
-    await switchInput(wrapper).setValue(true);
+    await switchControl(wrapper).trigger("click");
+    await nextTick();
 
     expect(themeController.theme.value).toBe("dark");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(isChecked(wrapper)).toBe(true);
+    expect(switchControl(wrapper).attributes("aria-checked")).toBe("true");
 
-    await switchInput(wrapper).setValue(false);
+    await switchControl(wrapper).trigger("click");
+    await nextTick();
 
     expect(themeController.theme.value).toBe("light");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
-    expect(isChecked(wrapper)).toBe(false);
+    expect(switchControl(wrapper).attributes("aria-checked")).toBe("false");
   });
 
-  it("labels the switch in every supported locale", () => {
+  it("labels the switch in every supported locale", async () => {
     for (const locale of ["en", "pl", "uk"] as const) {
-      const wrapper = mountToggle(locale);
-      expect(wrapper.get("label").text().trim()).toBe(SWITCH_NAMES[locale]);
+      const wrapper = await mountToggle(locale);
+      expect(switchControl(wrapper).get(".q-toggle__label").text().trim()).toBe(
+        SWITCH_NAMES[locale]
+      );
+      expect(switchControl(wrapper).attributes("aria-label")).toBe(
+        SWITCH_NAMES[locale]
+      );
     }
   });
 });

@@ -41,28 +41,37 @@
     <div
       v-if="availableLocales.length > 1"
       class="long-form-reader__languages"
-      role="group"
-      aria-labelledby="reader-language-label"
       data-testid="reader-language"
     >
       <!-- A VISIBLE label (rev-1 C): an unlabeled chip row is discoverable
-           only to sighted users who guess its purpose. -->
+           only to sighted users who guess its purpose. The radiogroup points
+           at it with aria-labelledby, so the group has the same visible name
+           it always had. -->
       <span
         id="reader-language-label"
         class="long-form-reader__languages-label"
         >{{ t("reader.language.label") }}</span
       >
-      <button
-        v-for="locale in availableLocales"
-        :key="locale"
-        type="button"
-        class="long-form-reader__language focus-ring"
-        :lang="locale"
-        :aria-current="locale === contentLocale ? 'true' : undefined"
-        @click="emit('change-locale', locale)"
+      <!--
+        D-49/D-34: an exclusive choice belongs to a radiogroup. The `#label`
+        slot is what carries `lang` onto each autonym — WCAG 3.1.2 needs the
+        option text marked in its own language, and a string-only label prop
+        would flatten that away.
+      -->
+      <BkOptionGroup
+        :model-value="contentLocale"
+        :options="languageOptions"
+        aria-labelledby="reader-language-label"
+        class="long-form-reader__language-group"
+        inline
+        @update:model-value="onLocaleSelect"
       >
-        {{ LOCALE_LABELS[locale] }}
-      </button>
+        <template #label="option">
+          <span :lang="languageOptionLang(option)">{{
+            languageOptionLabel(option)
+          }}</span>
+        </template>
+      </BkOptionGroup>
     </div>
 
     <div
@@ -85,21 +94,27 @@
         <!-- States first: the shell is never blanked by a failing load. -->
         <p
           v-if="status === 'loading'"
+          ref="statusRegion"
           class="long-form-reader__state"
           role="status"
+          tabindex="-1"
         >
           {{ t("content.loading") }}
         </p>
         <template v-else-if="status === 'unavailable'">
           <p class="long-form-reader__state">{{ t("content.unavailable") }}</p>
-          <button
-            type="button"
+          <!--
+            BkButton (outline) keeps the control on the seam. The retry text
+            is the visible accessible name; the retained aria-label matches
+            it exactly, so label-in-name (WCAG 2.5.3) still holds.
+          -->
+          <BkButton
+            variant="outline"
             class="long-form-reader__retry focus-ring"
+            :label="t('reader.retry')"
             :aria-label="t('reader.retry')"
-            @click="emit('retry')"
-          >
-            {{ t("reader.retry") }}
-          </button>
+            @click="requestRetry"
+          />
         </template>
         <p v-else-if="status === 'empty'" class="long-form-reader__state">
           {{ t("reader.states.empty") }}
@@ -166,11 +181,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import LocalizedRichText from "@/components/content/LocalizedRichText.vue";
-import { BkButton } from "@/components/bk";
+import { BkButton, BkOptionGroup } from "@/components/bk";
 import ReaderToc from "./ReaderToc.vue";
 import ReaderControls from "./ReaderControls.vue";
 import AstBody from "./AstBody.vue";
@@ -235,6 +250,78 @@ const settings = ref<ReaderSettings>(loadReaderSettings(props.storageKey));
 
 /** TOC visibility lives here: the GRID COLUMN depends on it (rev-1 B3). */
 const tocVisible = ref(true);
+
+/** One radiogroup option; `lang` is what the `#label` slot marks. */
+interface LanguageOption {
+  readonly value: Locale;
+  readonly label: string;
+  readonly lang: Locale;
+}
+
+/**
+ * Radiogroup options. `label` is kept here as well as in the slot so the
+ * option object stays a complete, inspectable record; the slot uses the same
+ * value but wraps it in a `lang`-marked span.
+ */
+const languageOptions = computed<LanguageOption[]>(() =>
+  props.availableLocales.map(locale => ({
+    value: locale,
+    label: LOCALE_LABELS[locale],
+    lang: locale
+  }))
+);
+
+/**
+ * BkOptionGroup forwards the scoped slot untyped (the wrapper cannot know the
+ * call-site option shape), so these helpers narrow the two fields the label
+ * renders. Keeping the casts here leaves the template declarative.
+ */
+function languageOptionLang(option: unknown): string {
+  return (option as LanguageOption).lang;
+}
+
+function languageOptionLabel(option: unknown): string {
+  return (option as LanguageOption).label;
+}
+
+function onLocaleSelect(locale: Locale): void {
+  emit("change-locale", locale);
+}
+
+/**
+ * Retry is destructive to focus: the button is the focused element, and the
+ * loading state replaces it, which would otherwise drop the keyboard user on
+ * `<body>`. The status paragraph is the persistent region for that state, so
+ * we let the D-27/reader state machine re-render first and then move focus
+ * there. The flag scopes the move to a user-initiated retry; an initial load
+ * must not steal focus.
+ */
+const statusRegion = ref<HTMLElement | null>(null);
+const retryRequested = ref(false);
+
+function requestRetry(): void {
+  retryRequested.value = true;
+  emit("retry");
+}
+
+watch(
+  () => props.status,
+  async status => {
+    if (status === "loading" && retryRequested.value) {
+      retryRequested.value = false;
+      await nextTick();
+      statusRegion.value?.focus();
+      return;
+    }
+
+    // A failed retry returns to `unavailable`; forget the pending intent so a
+    // later, unrelated load cannot inherit focus.
+    if (status !== "unavailable") {
+      retryRequested.value = false;
+    }
+  },
+  { flush: "post" }
+);
 
 watch(
   () => props.storageKey,
@@ -326,25 +413,60 @@ const articleStyle = computed(() => ({
   font-weight: 700;
 }
 
-.long-form-reader__language {
+/*
+ * The chip look is authored, not utility classes: QOptionGroup renders the
+ * radiogroup and the keyboard/selection contract, while the scoped rules
+ * below turn each radio into a 2.75rem chip.
+ */
+.long-form-reader__language-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  /* QOptionGroup ships gutter margins for block layouts; the flex gap above
+     replaces them so the chips line up with the existing label. */
+  margin-inline-start: 0;
+}
+
+.long-form-reader__language-group > :deep(div) {
+  margin-inline-start: 0;
+}
+
+/*
+ * WHY the indicator is hidden: D-49 keeps QOptionGroup for its radiogroup
+ * semantics, but the design is a chip row. The whole root stays the hit
+ * target (min-height 2.75rem, WCAG 2.5.8), so hiding the visual dot does not
+ * shrink the control.
+ */
+.long-form-reader__language-group :deep(.q-radio) {
   min-height: 2.75rem;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--color-border);
   border-radius: 0.375rem;
-  background: transparent;
   color: var(--color-text-muted);
-  font: inherit;
   font-size: var(--font-size-small);
-  cursor: pointer;
 }
 
-.long-form-reader__language:hover {
+.long-form-reader__language-group :deep(.q-radio__inner) {
+  display: none;
+}
+
+.long-form-reader__language-group :deep(.q-radio__label) {
+  padding: 0;
+}
+
+.long-form-reader__language-group :deep(.q-radio:hover) {
   color: var(--color-link);
   border-color: var(--color-link);
 }
 
-/* aria-current + bold border + weight — never color alone (§6). */
-.long-form-reader__language[aria-current="true"] {
+/*
+ * Current-language cue: Quasar exposes the checked state as aria-checked on
+ * the radio root. Border thickness + weight are non-colour signals, so the
+ * state survives the suppressed indicator and colour-vision differences
+ * (DESIGN_SYSTEM §6).
+ */
+.long-form-reader__language-group :deep(.q-radio[aria-checked="true"]) {
   border: 2px solid var(--color-accent);
   color: var(--color-text);
   font-weight: 600;
@@ -588,16 +710,10 @@ const articleStyle = computed(() => ({
   color: var(--color-text-muted);
 }
 
+/* Keep the coarse-pointer target from the old native button. The outline
+   treatment itself is BkButton's variant default. */
 .long-form-reader__retry {
   min-height: 2.75rem;
-  padding: 0.375rem 1rem;
-  border: 1px solid var(--color-link);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--color-link);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .long-form-reader__controls {

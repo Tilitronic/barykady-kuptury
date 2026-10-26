@@ -211,7 +211,7 @@ test.describe("documents reader", () => {
 
     await page
       .getByTestId("reader-language")
-      .getByRole("button", { name: "English", exact: true })
+      .getByRole("radio", { name: "English", exact: true })
       .click();
 
     await expect(page).toHaveURL(
@@ -231,7 +231,7 @@ test.describe("documents reader", () => {
 
     await page
       .getByTestId("reader-language")
-      .getByRole("button", { name: "English", exact: true })
+      .getByRole("radio", { name: "English", exact: true })
       .focus();
     await page.keyboard.press("Enter");
 
@@ -254,7 +254,7 @@ test.describe("documents reader", () => {
     // readable locale there is nothing to choose, so the selector is absent.
     await expect(page.getByTestId("reader-language")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Українська", exact: true })
+      page.getByRole("radio", { name: "Українська", exact: true })
     ).toHaveCount(0);
 
     await expectNoSeriousViolations(page);

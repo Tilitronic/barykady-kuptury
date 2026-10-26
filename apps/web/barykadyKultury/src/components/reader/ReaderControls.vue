@@ -13,6 +13,13 @@
     index), the ruler/labels are decorative (aria-hidden), the visible value
     mirror matches what assistive tech hears, and changes land in one polite
     live region — focus never moves.
+
+    The −/+ pair now sits in BkBtnGroup, which supplies the container but no
+    role: each group is explicitly named so assistive tech hears "Text size"
+    around its two buttons. BkButton renders a real <button>, so a click
+    focuses the control; no QBtn focus shim is needed here. The "focus never
+    moves" rule means the live region below never takes focus, not that the
+    user's focus is relocated after a step.
   -->
   <div
     class="reader-controls"
@@ -36,26 +43,30 @@
           @update:model-value="drag('textSize', $event)"
           @change="commit('textSize', $event)"
         />
-        <div class="reader-controls__buttons">
-          <button
-            type="button"
+        <BkBtnGroup
+          class="reader-controls__buttons"
+          role="group"
+          :aria-label="t('reader.controls.textSize')"
+        >
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.decrease')} ${t('reader.controls.textSize')}`"
             :disabled="settings.textSize === 0"
             @click="stepBy('textSize', -1)"
           >
             −
-          </button>
-          <button
-            type="button"
+          </BkButton>
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.increase')} ${t('reader.controls.textSize')}`"
             :disabled="settings.textSize === TEXT_MAX"
             @click="stepBy('textSize', 1)"
           >
             +
-          </button>
-        </div>
+          </BkButton>
+        </BkBtnGroup>
       </div>
       <Ruler
         :count="TEXT_MAX + 1"
@@ -83,26 +94,30 @@
           @update:model-value="dragMeasure($event)"
           @change="commitMeasure($event)"
         />
-        <div class="reader-controls__buttons">
-          <button
-            type="button"
+        <BkBtnGroup
+          class="reader-controls__buttons"
+          role="group"
+          :aria-label="t('reader.controls.measure')"
+        >
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.decrease')} ${t('reader.controls.measure')}`"
             :disabled="measureIndex === 0"
             @click="stepMeasure(-1)"
           >
             −
-          </button>
-          <button
-            type="button"
+          </BkButton>
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.increase')} ${t('reader.controls.measure')}`"
             :disabled="measureIndex === MEASURE_MAX"
             @click="stepMeasure(1)"
           >
             +
-          </button>
-        </div>
+          </BkButton>
+        </BkBtnGroup>
       </div>
       <Ruler
         :count="MEASURE_STOPS.length"
@@ -130,26 +145,30 @@
           @update:model-value="drag('lineSpacing', $event)"
           @change="commit('lineSpacing', $event)"
         />
-        <div class="reader-controls__buttons">
-          <button
-            type="button"
+        <BkBtnGroup
+          class="reader-controls__buttons"
+          role="group"
+          :aria-label="t('reader.controls.lineSpacing')"
+        >
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.decrease')} ${t('reader.controls.lineSpacing')}`"
             :disabled="settings.lineSpacing === 0"
             @click="stepBy('lineSpacing', -1)"
           >
             −
-          </button>
-          <button
-            type="button"
+          </BkButton>
+          <BkButton
             class="reader-controls__step focus-ring"
+            variant="outline"
             :aria-label="`${t('reader.controls.increase')} ${t('reader.controls.lineSpacing')}`"
             :disabled="settings.lineSpacing === LINE_MAX"
             @click="stepBy('lineSpacing', 1)"
           >
             +
-          </button>
-        </div>
+          </BkButton>
+        </BkBtnGroup>
       </div>
       <Ruler
         :count="LINE_MAX + 1"
@@ -161,14 +180,14 @@
       </p>
     </div>
 
-    <button
-      type="button"
+    <BkButton
+      variant="outline"
       class="reader-controls__reset focus-ring"
       data-testid="control-reset"
       @click="onReset"
     >
       {{ t("reader.controls.reset") }}
-    </button>
+    </BkButton>
 
     <!-- Polite announcements; focus never moves (ticket: announced). -->
     <p
@@ -183,8 +202,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h, ref, type PropType } from "vue";
-import { BkSlider } from "@/components/bk";
+import { computed, defineComponent, h, ref } from "vue";
+import { BkBtnGroup, BkButton, BkSlider } from "@/components/bk";
 import { useI18n } from "vue-i18n";
 
 import {
@@ -387,27 +406,20 @@ function onReset(): void {
   gap: 0.5rem;
 }
 
+/*
+ * 2.75rem square targets (WCAG 2.5.7). BkButton keeps the native <button>
+ * semantics and the outline border; these rules only restore the compact
+ * square shape and the glyph weight of the old hand-rolled steppers.
+ */
 .reader-controls__step {
   flex: 0 0 auto;
   width: 2.75rem;
+  min-width: 2.75rem;
   height: 2.75rem;
+  min-height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  background: var(--color-form-bg);
-  color: var(--color-text);
   font-size: 1.125rem;
   font-weight: 700;
-  cursor: pointer;
-}
-
-.reader-controls__step:hover:not(:disabled) {
-  border-color: var(--color-link);
-}
-
-.reader-controls__step:disabled {
-  color: var(--color-disabled-text);
-  cursor: not-allowed;
 }
 
 /* Ruler: ticks spaced like a measuring stick, end ticks taller. The ruler
@@ -452,17 +464,5 @@ function onReset(): void {
 .reader-controls__reset {
   align-self: flex-start;
   min-height: 2.75rem;
-  padding: 0.375rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.reader-controls__reset:hover {
-  border-color: var(--color-link);
 }
 </style>

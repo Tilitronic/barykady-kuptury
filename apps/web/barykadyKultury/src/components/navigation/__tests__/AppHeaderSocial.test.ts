@@ -1,6 +1,7 @@
 import { nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
+import { Quasar } from "quasar";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
@@ -26,7 +27,11 @@ async function mountHeader(locale: "en" | "pl" | "uk" = "en") {
   await router.isReady();
 
   const wrapper = mount(AppHeader, {
-    global: { plugins: [createPinia(), createTestI18n(locale), router] },
+    // Quasar is installed app-wide; the theme control now renders through
+    // BkToggle/QToggle and needs the plugin's `$q` injection.
+    global: {
+      plugins: [Quasar, createPinia(), createTestI18n(locale), router]
+    },
     attachTo: document.body
   });
   await nextTick();
