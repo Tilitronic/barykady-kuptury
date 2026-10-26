@@ -1,11 +1,10 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import {
   ADMIN_AUTH_USER,
   mockCalendarEvents,
   mockSupabaseAuth,
-  mockSupabaseRest,
-  PDF_FIXTURE_BODY
+  mockSupabaseRest
 } from "./support/mocks";
 import { createEventStore, mockEventApi } from "./support/event-store";
 import {
@@ -31,10 +30,6 @@ import {
 } from "./support/journey-fixtures";
 import { focusBody, tabUntilRole } from "./support/journey-helpers";
 import { createProjectStore, mockProjectApi } from "./support/project-store";
-import {
-  createAdminContentStore,
-  mockAdminContentApi
-} from "./support/publication-admin-store";
 import { test } from "./support/network-guard";
 
 /**
@@ -427,97 +422,6 @@ test.describe("T-032 critical mobile journey matrix — 360×640", () => {
       page.getByRole("link", { name: EN_PROJECT_TITLE })
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page, "J10 event mapping");
-  });
-
-  test("J11 — publication upload, anonymous download and access policy", async ({
-    page,
-    browser
-  }) => {
-    await mockSupabaseAuth(page, { user: ADMIN_AUTH_USER });
-    const store = createAdminContentStore();
-
-    const install = async (target: Page) => {
-      await mockSupabaseRest(target);
-      await mockAdminContentApi(target, store);
-    };
-
-    await install(page);
-    await signInAsAdmin(page);
-
-    await page.goto("/en/admin/publications/new");
-    await page
-      .getByRole("textbox", { name: "URL slug", exact: true })
-      .fill("e2e-mobile-report");
-    await page
-      .getByRole("textbox", { name: "Title", exact: true })
-      .fill("E2E Mobile Report");
-    await page
-      .getByRole("textbox", { name: "Abstract", exact: true })
-      .fill("Deterministic mobile abstract.");
-    // Three identical "Choose a file" labels (en/pl/uk); first is English.
-    await page
-      .getByLabel("Choose a file")
-      .first()
-      .setInputFiles({
-        name: "mobile-report.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from(PDF_FIXTURE_BODY)
-      });
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "Draft saved." })
-    ).toHaveText("Draft saved.");
-    expect(store.uploads).toHaveLength(1);
-
-    await page.getByRole("button", { name: "Publish" }).click();
-    await expect(
-      page
-        .getByRole("status")
-        .filter({ hasText: "Published. The publication is now public." })
-    ).toHaveText("Published. The publication is now public.");
-
-    const anonContext = await browser.newContext({ viewport: MOBILE_VIEWPORT });
-    const anonPage = await anonContext.newPage();
-    await install(anonPage);
-
-    await anonPage.goto("/en/publications");
-    await expect(
-      anonPage.getByRole("link", { name: "E2E Mobile Report" })
-    ).toBeVisible();
-    await anonPage.goto("/en/publications/e2e-mobile-report");
-
-    const download = anonPage
-      .getByRole("main")
-      .getByRole("link")
-      .filter({ hasText: "English" })
-      .first();
-    const href = await download.getAttribute("href");
-    expect(href).toContain("/storage/v1/object/public/public-documents/");
-
-    const response = await anonPage.evaluate(async url => {
-      const result = await fetch(url!);
-      return {
-        status: result.status,
-        contentType: result.headers.get("content-type"),
-        body: await result.text()
-      };
-    }, href);
-    expect(response.status).toBe(200);
-    expect(response.contentType).toContain("application/pdf");
-    expect(response.body).toContain("%PDF");
-
-    // Unpublishing closes the anonymous path.
-    await page.getByRole("button", { name: "Unpublish" }).click();
-    await expect(
-      page.getByRole("status").filter({
-        hasText: "Unpublished. The publication is no longer public."
-      })
-    ).toHaveText("Unpublished. The publication is no longer public.");
-    await anonPage.goto("/en/publications");
-    await expect(anonPage.getByText("E2E Mobile Report")).toHaveCount(0);
-    await expectNoHorizontalOverflow(page, "J11 publication admin");
-
-    await anonContext.close();
   });
 
   test("J12 — main navigation is operable keyboard-only at 360×640", async ({

@@ -60,15 +60,6 @@
           {{ t("admin.team.title") }}
         </RouterLink>
       </p>
-      <p v-if="can('publications:write')" class="admin-dashboard__action">
-        <RouterLink
-          :to="`/${currentLocale}/admin/publications`"
-          class="admin-dashboard__link focus-ring"
-          data-testid="dashboard-publications-link"
-        >
-          {{ t("admin.publications.title") }}
-        </RouterLink>
-      </p>
       <p v-if="can('documents:write')" class="admin-dashboard__action">
         <RouterLink
           :to="`/${currentLocale}/admin/documents`"
@@ -114,7 +105,7 @@
       panel is hidden for root sessions.
     -->
     <section
-      v-if="!isRootAdmin && capabilities.length > 0"
+      v-if="!isRootAdmin && displayCapabilities.length > 0"
       class="admin-dashboard__panel admin-dashboard__access"
       :aria-labelledby="accessHeadingId"
       data-testid="dashboard-access"
@@ -123,8 +114,8 @@
         {{ t("admin.scopes.label") }}
       </h2>
       <ul class="admin-dashboard__scope-list">
-        <li v-for="scope in capabilities" :key="scope">
-          {{ t(SCOPE_LABEL_KEYS[scope]) }}
+        <li v-for="scope in displayCapabilities" :key="scope">
+          {{ t(SCOPE_LABEL_KEYS[scope] ?? scope) }}
         </li>
       </ul>
     </section>
@@ -155,10 +146,9 @@ const route = useRoute();
  * Scope → message key. Kept here (not in the parser) because it is display
  * policy; the vocabulary itself stays in adminClaim.ts, shared with the guard.
  */
-const SCOPE_LABEL_KEYS: Record<AdminScope, string> = {
+const SCOPE_LABEL_KEYS: Partial<Record<AdminScope, string>> = {
   "pages:write": "admin.scopes.pages",
   "projects:write": "admin.scopes.projects",
-  "publications:write": "admin.scopes.publications",
   "documents:write": "admin.scopes.documents",
   "team:write": "admin.scopes.team",
   "events:write": "admin.scopes.events",
@@ -166,6 +156,15 @@ const SCOPE_LABEL_KEYS: Record<AdminScope, string> = {
   "media:write": "admin.scopes.media",
   importer: "admin.scopes.importer"
 };
+
+/**
+ * Only scopes with a shipped UI label are shown. A capability whose surface is
+ * parked for the next release stays in the parser (SQL still enforces it) but
+ * does not appear as a dashboard affordance.
+ */
+const displayCapabilities = computed(() =>
+  capabilities.value.filter(scope => SCOPE_LABEL_KEYS[scope] !== undefined)
+);
 
 const userEmail = computed(() => user.value?.email ?? "");
 

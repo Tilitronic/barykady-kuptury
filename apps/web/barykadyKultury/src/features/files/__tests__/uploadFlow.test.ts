@@ -30,7 +30,7 @@ describe("useUpload", () => {
     const upload = useUpload({
       supabase: fake.client,
       bucket: "public-documents",
-      folder: "publications"
+      folder: "documents"
     });
 
     const result = await upload.upload(svg());
@@ -45,14 +45,14 @@ describe("useUpload", () => {
     const upload = useUpload({
       supabase: fake.client,
       bucket: "public-documents",
-      folder: "publications"
+      folder: "documents"
     });
 
     const result = await upload.upload(pdf());
 
     expect(result).toMatchObject({
       ok: true,
-      path: "publications/report.pdf",
+      path: "documents/report.pdf",
       mimeType: "application/pdf",
       size: 8
     });
@@ -60,7 +60,7 @@ describe("useUpload", () => {
       {
         op: "upload",
         bucket: "public-documents",
-        path: "publications/report.pdf",
+        path: "documents/report.pdf",
         contentType: "application/pdf"
       }
     ]);
@@ -72,7 +72,7 @@ describe("useUpload", () => {
     const upload = useUpload({
       supabase: fake.client,
       bucket: "public-documents",
-      folder: "publications"
+      folder: "documents"
     });
 
     const result = await upload.uploadMany([pdf(), svg()]);
@@ -86,7 +86,7 @@ describe("useUpload", () => {
     const upload = useUpload({
       supabase: fake.client,
       bucket: "public-documents",
-      folder: "publications"
+      folder: "documents"
     });
 
     const result = await upload.uploadAndPersist(pdf(), async () => ({
@@ -105,7 +105,7 @@ describe("useUpload", () => {
     ]);
     expect(fake.storageCalls[1]).toMatchObject({
       bucket: "public-documents",
-      path: "publications/report.pdf"
+      path: "documents/report.pdf"
     });
   });
 
@@ -118,14 +118,14 @@ describe("useUpload", () => {
 
     const result = await upload.uploadAndPersist(
       pdf(),
-      async () => ({ ok: true, id: "publication-1" }),
-      ["publications/old.pdf"]
+      async () => ({ ok: true, id: "document-1" }),
+      ["documents/old.pdf"]
     );
 
     expect(result).toMatchObject({ ok: true });
     expect(fake.storageCalls.map(call => call.path)).toEqual([
       "report.pdf",
-      "publications/old.pdf"
+      "documents/old.pdf"
     ]);
   });
 

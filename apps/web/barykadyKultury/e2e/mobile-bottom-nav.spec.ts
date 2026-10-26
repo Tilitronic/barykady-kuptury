@@ -75,11 +75,8 @@ test.describe("mobile bottom navigation", () => {
     await expect(more).toHaveAttribute("aria-expanded", "true");
     const drawer = page.getByRole("navigation", { name: "Full menu" });
     await expect(drawer).toBeVisible();
-    // The drawer holds ALL six destinations — the two hidden ones included.
+    // The drawer holds all five destinations — the hidden Events entry too.
     await expect(drawer.getByRole("link", { name: "Events" })).toBeVisible();
-    await expect(
-      drawer.getByRole("link", { name: "Publications" })
-    ).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(more).toHaveAttribute("aria-expanded", "false");

@@ -55,14 +55,6 @@ const TEAM_ROW = {
   ]
 };
 
-const PUBLICATION_ROW = {
-  id: "publication-1",
-  status: "published",
-  publication_translations: [
-    { locale: "en", slug: "report", title: "Report", needs_review: false }
-  ]
-};
-
 const DOCUMENT_ROW = {
   id: "document-1",
   status: "published",
@@ -76,13 +68,12 @@ function tables() {
     site_pages: [PAGE_ROW],
     projects: [PROJECT_ROW],
     team_members: [TEAM_ROW],
-    publications: [PUBLICATION_ROW],
     organization_documents: [DOCUMENT_ROW]
   };
 }
 
 describe("fetchAdminCoverage", () => {
-  it("builds the matrix for all five entities", async () => {
+  it("builds the matrix for all four entities", async () => {
     const fake = createFakeSupabase({ tables: tables() });
 
     const result = await fetchAdminCoverage(fake.client);
@@ -90,8 +81,7 @@ describe("fetchAdminCoverage", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    const [pages, projects, team, publications, documents] =
-      result.report.entities;
+    const [pages, projects, team, documents] = result.report.entities;
 
     // Required fields are per entity: a page needs title + body, a project
     // needs title + summary + body, a team row needs no localized field.
@@ -106,10 +96,9 @@ describe("fetchAdminCoverage", () => {
       uk: "missing"
     });
     expect(team?.items[0]?.locales.en).toBe("published");
-    expect(publications?.items[0]?.locales.en).toBe("published");
     expect(documents?.items[0]?.locales.uk).toBe("published");
 
-    expect(fake.calls.filter(call => call.method === "select")).toHaveLength(5);
+    expect(fake.calls.filter(call => call.method === "select")).toHaveLength(4);
   });
 
   it("maps each entity's completeness rule across all three locales", async () => {
@@ -173,31 +162,6 @@ describe("fetchAdminCoverage", () => {
             ]
           }
         ],
-        publications: [
-          {
-            ...PUBLICATION_ROW,
-            publication_translations: [
-              {
-                locale: "en",
-                slug: "report",
-                title: "Report",
-                needs_review: false
-              },
-              {
-                locale: "pl",
-                slug: "raport",
-                title: "   ",
-                needs_review: false
-              },
-              {
-                locale: "uk",
-                slug: "zvit",
-                title: "Zvit",
-                needs_review: true
-              }
-            ]
-          }
-        ],
         organization_documents: [
           {
             ...DOCUMENT_ROW,
@@ -224,8 +188,7 @@ describe("fetchAdminCoverage", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    const [pages, projects, team, publications, documents] =
-      result.report.entities;
+    const [pages, projects, team, documents] = result.report.entities;
 
     expect(pages?.items[0]?.locales).toEqual({
       en: "published",
@@ -242,11 +205,6 @@ describe("fetchAdminCoverage", () => {
     expect(team?.items[0]?.locales).toEqual({
       en: "published",
       pl: "published",
-      uk: "needsReview"
-    });
-    expect(publications?.items[0]?.locales).toEqual({
-      en: "published",
-      pl: "missing",
       uk: "needsReview"
     });
     // Missing (blank title) wins over needsReview: the row is not usable text.
@@ -267,8 +225,7 @@ describe("fetchAdminCoverage", () => {
     expect(result.report.entities[0]?.items[0]?.label).toBe("about");
     expect(result.report.entities[1]?.items[0]?.label).toBe("Project One");
     expect(result.report.entities[2]?.items[0]?.label).toBe("Sample Member");
-    expect(result.report.entities[3]?.items[0]?.label).toBe("Report");
-    expect(result.report.entities[4]?.items[0]?.label).toBe("Statut");
+    expect(result.report.entities[3]?.items[0]?.label).toBe("Statut");
   });
 
   it("returns a deterministic report shape and entity order", async () => {

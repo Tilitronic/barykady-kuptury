@@ -6,7 +6,6 @@ import { Quasar } from "quasar";
 
 import SiteSearch from "@/components/search/SiteSearch.vue";
 import { SUPABASE_CLIENT_KEY } from "@/features/content/supabaseInjection";
-import { resetPublicationYearsCache } from "@/features/search/api";
 import { resetEventsSearchCache } from "@/features/search/eventsSearch";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
@@ -21,23 +20,15 @@ import { createFakeSupabase } from "@/test-utils/fakeSupabase";
  */
 
 /**
- * The unified fake serves both seams the dialog touches: `from` (the
- * publications-years query) and `rpc` (search_published_content).
+ * The fake serves the dialog's content seam (`rpc`: search_published_content).
  */
 function createSearchFake(
   options: {
     rows?: unknown[];
     error?: { message: string } | null;
-    years?: { publication_date: string | null }[];
   } = {}
 ) {
   return createFakeSupabase({
-    tables: {
-      publications: options.years ?? [
-        { publication_date: "2026-05-01" },
-        { publication_date: "2025-02-01" }
-      ]
-    },
     rpc: { data: options.rows ?? [], error: options.error ?? null }
   });
 }
@@ -171,7 +162,6 @@ async function openViaTrigger(wrapper: ReturnType<typeof mount>) {
 
 beforeEach(() => {
   resetEventsSearchCache();
-  resetPublicationYearsCache();
 });
 
 afterEach(() => {
@@ -328,7 +318,7 @@ describe("trigger and dialog lifecycle", () => {
     input.value = "regulations";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     await settled();
-    expect(rpcFake.calls.length).toBeGreaterThan(0);
+    expect(rpcFake.rpcCalls.length).toBeGreaterThan(0);
 
     await pressGlobal("Escape");
     await openViaTrigger(wrapper);
@@ -671,22 +661,6 @@ describe("route change", () => {
 
       await pressGlobal("Escape");
       expect(document.body.style.overflow).toBe("");
-    });
-
-    it("feeds real publication years into the nav section after opening", async () => {
-      const { wrapper } = await setup();
-      await openViaTrigger(wrapper);
-      // The years query resolves on open; give it a flush.
-      await new Promise(resolve => setTimeout(resolve, 0));
-      await flushPromises();
-
-      const input = q<HTMLInputElement>('[role="combobox"]')!;
-      input.value = "2026";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      await flushPromises();
-
-      const nav = q('[data-testid="search-section-navigation"]')!;
-      expect(nav.textContent).toContain("2026");
     });
   });
 });

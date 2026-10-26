@@ -7,7 +7,7 @@
  * active locale at render time.
  *
  * Destination order follows PRODUCT_REQUIREMENTS.md §4:
- *   Contact, About us, Support us, Projects, Events, Publications.
+ *   Contact, About us, Support us, Projects, Events.
  */
 
 /** A navigable destination understood by the public layout. */
@@ -32,6 +32,5 @@ export const mainNavItems: NavItem[] = [
   { labelKey: "about", path: "about", routeName: "about" },
   { labelKey: "support", path: "support", routeName: "support" },
   { labelKey: "projects", path: "projects", routeName: "projects" },
-  { labelKey: "events", path: "events", routeName: "events" },
-  { labelKey: "publications", path: "publications", routeName: "publications" }
+  { labelKey: "events", path: "events", routeName: "events" }
 ];

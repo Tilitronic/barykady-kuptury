@@ -25,7 +25,7 @@ const RAIL_BODY = `## Mission
 
 To expand Ukrainian culture beyond borders and give it the space it deserves.
 
-Barykady Kultury organizes concerts, workshops and publications across Poznań
+Barykady Kultury organizes concerts, workshops and projects across Poznań
 and beyond, building a cultural bridge between Ukrainian and Polish worlds.
 
 ## History
@@ -42,7 +42,7 @@ expanding year after year with volunteers from three countries.
 - Support
 - Community
 
-These values guide every project, every publication and every partnership the
+These values guide every project, every workshop and every partnership the
 association signs up for.
 
 ## Aims

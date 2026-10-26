@@ -60,8 +60,6 @@ export function filterToSourceKinds(
       return ["page"];
     case "projects":
       return ["project"];
-    case "publications":
-      return ["publication"];
     case "documents":
       return ["document"];
     case "team":
@@ -80,9 +78,6 @@ export function filterForRoute(
     case "projects":
     case "project-detail":
       return "projects";
-    case "publications":
-    case "publication-detail":
-      return "publications";
     case "events":
       return "events";
     default:
@@ -94,12 +89,6 @@ export interface UseSiteSearchOptions {
   readonly locale: Ref<Locale>;
   readonly routeName: Ref<string | null | undefined>;
   readonly supabase: SupabaseClient<Database> | null;
-  /**
-   * Additive option: publication years render as `#<year>` navigation
-   * sections. The UI owns the publications data, so it passes the list; when
-   * omitted the registry simply has no year entries (never invented years).
-   */
-  readonly publicationYears?: Ref<readonly number[]>;
   /**
    * Additive option (T-039 review): catalogue resolver for navigation
    * display text. The registry is structural; titles/descriptions come from
@@ -144,7 +133,6 @@ export function useSiteSearch(options: UseSiteSearchOptions): {
   /** Instant, no network, always available — even while content fails. */
   const navigationResults = computed<NavigationSearchResult[]>(() =>
     searchNavigation(query.value, options.locale.value, {
-      publicationYears: options.publicationYears?.value ?? [],
       translate: options.translate
     })
   );

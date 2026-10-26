@@ -127,15 +127,15 @@ describe("configureAuth + restore", () => {
   });
 
   it("restores a scoped editor with exactly its capabilities", async () => {
-    const editor = makeUser("publications@demo.local", {
+    const editor = makeUser("documents@demo.local", {
       role: "editor",
-      scopes: ["publications:write", "importer", "not-a-scope"]
+      scopes: ["documents:write", "importer", "not-a-scope"]
     });
     configureAuth(createFakeAuth({ restoreUser: editor }).api);
 
     const snapshot = await whenAuthReady();
     expect(snapshot.status).toBe("admin");
-    expect(snapshot.capabilities).toEqual(["publications:write", "importer"]);
+    expect(snapshot.capabilities).toEqual(["documents:write", "importer"]);
   });
 
   it("restores a claimless user as authenticated-non-admin", async () => {

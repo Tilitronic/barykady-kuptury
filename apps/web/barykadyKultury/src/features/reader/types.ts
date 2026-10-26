@@ -14,7 +14,7 @@ import type { Locale } from "@/features/i18n/locales";
  */
 
 /** Which long-form entity a reader URL resolves to. */
-export type ReaderEntityKind = "document" | "publication";
+export type ReaderEntityKind = "document";
 
 /** Reader state machine. `unsupported` = row exists but no readable v1 text. */
 export type ReaderDocumentStatus =
@@ -177,7 +177,7 @@ export interface ReaderSpanInline {
 export interface ReaderTranslation {
   readonly locale: Locale;
   readonly title: string;
-  /** Document description or publication abstract. */
+  /** Document description. */
   readonly description: string | null;
   /** `null` for legacy body-only rows and unsupported AST versions. */
   readonly bodyAst: ReaderDocumentV1 | null;
@@ -214,8 +214,6 @@ export interface ReaderDocumentModel {
   /** Language of an uploaded file, where meaningful. */
   readonly language: Locale | null;
   readonly publicationDate: string | null;
-  /** Publications only. */
-  readonly externalUrl: string | null;
   /**
    * Owner opt-in (T-040/T-041): the private source file may be offered for
    * download through /.netlify/functions/content-original. Public rows only

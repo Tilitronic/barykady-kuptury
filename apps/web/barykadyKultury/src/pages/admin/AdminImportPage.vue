@@ -401,15 +401,14 @@ const injectedSupabase = inject(SUPABASE_CLIENT_KEY, null);
 const client = computed(() => props.supabase ?? injectedSupabase);
 
 const kindOptions = [
-  { label: t("admin.import.fields.document"), value: "document" },
-  { label: t("admin.import.fields.publication"), value: "publication" }
+  { label: t("admin.import.fields.document"), value: "document" }
 ];
 const localeOptions = SUPPORTED_LOCALES.map(value => ({
   label: value.toUpperCase(),
   value
 }));
 
-const kind = ref<"document" | "publication">("document");
+const kind = ref<"document">("document");
 const locale = ref<Locale>("en");
 const title = ref("");
 const description = ref("");

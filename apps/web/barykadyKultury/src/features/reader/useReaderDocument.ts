@@ -11,7 +11,6 @@ import { resolveReaderLocale } from "./resolveReaderLocale";
 import type {
   ReaderDocumentModel,
   ReaderDocumentStatus,
-  ReaderEntityKind,
   ReaderTranslation
 } from "./types";
 
@@ -42,7 +41,6 @@ export interface ReaderRouteLike {
 }
 
 export interface UseReaderDocumentOptions {
-  readonly kind: ReaderEntityKind;
   readonly slug: Ref<string | null | undefined>;
   /** UI/route locale, never changed by the content-language selector. */
   readonly locale: Ref<Locale>;
@@ -166,11 +164,7 @@ export function useReaderDocument(options: UseReaderDocumentOptions): {
 
     let result: Awaited<ReturnType<typeof fetchReaderDocument>>;
     try {
-      result = await fetchReaderDocument(
-        options.supabase,
-        options.kind,
-        canonicalSlug
-      );
+      result = await fetchReaderDocument(options.supabase, canonicalSlug);
     } catch {
       // `fetchReaderDocument` already converts its own failures; this is a
       // last-resort guard so a rejected transport never escapes the composable.
@@ -203,7 +197,7 @@ export function useReaderDocument(options: UseReaderDocumentOptions): {
     status.value = result.kind === "empty" ? "empty" : "unavailable";
   }
 
-  watch([() => options.kind, options.slug], () => void load(), {
+  watch(options.slug, () => void load(), {
     immediate: true
   });
 

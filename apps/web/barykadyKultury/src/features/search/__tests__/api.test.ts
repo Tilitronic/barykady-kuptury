@@ -138,13 +138,6 @@ describe("searchContent", () => {
           title: "Sample project"
         }),
         row({
-          kind: "publication",
-          entity_id: "00000000-0000-4000-8000-000000000401",
-          slug: "sample-publication",
-          page_key: null,
-          title: "Sample publication"
-        }),
-        row({
           kind: "document",
           entity_id: "00000000-0000-4000-8000-000000000601",
           slug: "regulations",
@@ -170,7 +163,6 @@ describe("searchContent", () => {
       "/pl",
       "/pl/about",
       "/pl/projects/sample-project",
-      "/pl/publications/sample-publication",
       "/pl/about/documents/regulations",
       "/pl/about#team"
     ]);
@@ -178,7 +170,6 @@ describe("searchContent", () => {
       "page:00000000-0000-4000-8000-000000000101",
       "page:00000000-0000-4000-8000-000000000101",
       "project:00000000-0000-4000-8000-000000000201",
-      "publication:00000000-0000-4000-8000-000000000401",
       "document:00000000-0000-4000-8000-000000000601",
       "team:00000000-0000-4000-8000-000000000301"
     ]);

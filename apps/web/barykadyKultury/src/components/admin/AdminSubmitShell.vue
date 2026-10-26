@@ -9,9 +9,8 @@
     form framework.
 
     Modes:
-      - project:     optional cover/root section
-      - publication: optional file/URL source section
-      - event:       optional mapping table section (never a form submit)
+      - project: optional cover/root section
+      - event:   optional mapping table section (never a form submit)
   -->
   <component
     :is="submitMode ? 'form' : 'div'"
@@ -34,14 +33,6 @@
       data-testid="shell-project-extra"
     >
       <slot name="project-extra" />
-    </div>
-
-    <div
-      v-if="mode === 'publication' && $slots['publication-extra']"
-      class="admin-submit-shell__extra"
-      data-testid="shell-publication-extra"
-    >
-      <slot name="publication-extra" />
     </div>
 
     <div
@@ -87,14 +78,14 @@
 /**
  * T-048 — presentational submit chrome. See the boundary note above.
  */
-export type SubmitShellMode = "project" | "publication" | "event";
+export type SubmitShellMode = "project" | "event";
 
 withDefaults(
   defineProps<{
     readonly mode: SubmitShellMode;
     readonly heading?: string;
     readonly intro?: string;
-    /** Render a real <form> so Enter submits (project/publication editors). */
+    /** Render a real <form> so Enter submits (project editors). */
     readonly submitMode?: boolean;
     /** Hosted editors with their own h1 pass false (tabbed surface). */
     readonly showHeading?: boolean;

@@ -145,29 +145,6 @@ function documentRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function publicationRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "00000000-0000-4000-8000-000000000401",
-    slug: "sample-publication",
-    language: "en",
-    publication_date: "2026-02-01",
-    external_url: "https://example.org/publication",
-    updated_at: "2026-10-20T12:00:00Z",
-    allow_original_download: false,
-    publication_translations: [
-      {
-        locale: "en",
-        title: "Sample publication",
-        abstract: "Sample abstract",
-        body: "Sample body",
-        body_ast: null,
-        body_ast_version: null
-      }
-    ],
-    ...overrides
-  };
-}
-
 function selectText(
   fake: ReturnType<typeof createFakeSupabase>,
   table: string
@@ -207,17 +184,17 @@ describe("parseReaderAst", () => {
 
 describe("fetchReaderDocument", () => {
   it("returns unavailable without a client", async () => {
-    await expect(
-      fetchReaderDocument(null, "document", "regulations")
-    ).resolves.toEqual({ kind: "unavailable" });
+    await expect(fetchReaderDocument(null, "regulations")).resolves.toEqual({
+      kind: "unavailable"
+    });
   });
 
   it("returns empty for a blank slug without querying", async () => {
     const fake = createFakeSupabase();
 
-    await expect(
-      fetchReaderDocument(fake.client, "document", "   ")
-    ).resolves.toEqual({ kind: "empty" });
+    await expect(fetchReaderDocument(fake.client, "   ")).resolves.toEqual({
+      kind: "empty"
+    });
     expect(fake.calls).toHaveLength(0);
   });
 
@@ -229,11 +206,7 @@ describe("fetchReaderDocument", () => {
       }
     });
 
-    const result = await fetchReaderDocument(
-      fake.client,
-      "document",
-      "  regulations  "
-    );
+    const result = await fetchReaderDocument(fake.client, "  regulations  ");
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
@@ -246,7 +219,6 @@ describe("fetchReaderDocument", () => {
       documentType: "regulations",
       language: null,
       publicationDate: null,
-      externalUrl: null,
       availableLocales: ["en", "pl"],
       allowOriginalDownload: false
     });
@@ -309,11 +281,7 @@ describe("fetchReaderDocument", () => {
       }
     });
 
-    const result = await fetchReaderDocument(
-      fake.client,
-      "document",
-      "regulations"
-    );
+    const result = await fetchReaderDocument(fake.client, "regulations");
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
@@ -322,49 +290,6 @@ describe("fetchReaderDocument", () => {
     expect(selectText(fake, "organization_documents")).toContain(
       "allow_original_download"
     );
-  });
-
-  it("reads a publication and maps the abstract/body", async () => {
-    const fake = createFakeSupabase({
-      tables: {
-        publications: [publicationRow()],
-        content_assets: []
-      }
-    });
-
-    const result = await fetchReaderDocument(
-      fake.client,
-      "publication",
-      "sample-publication"
-    );
-
-    expect(result.kind).toBe("ok");
-    if (result.kind !== "ok") return;
-
-    const model = result.items[0];
-    expect(model).toMatchObject({
-      kind: "publication",
-      documentType: null,
-      language: "en",
-      publicationDate: "2026-02-01",
-      externalUrl: "https://example.org/publication",
-      availableLocales: ["en"]
-    });
-    expect(model).not.toHaveProperty("source");
-    expect(selectText(fake, "publications")).not.toContain("source_");
-    expect(model?.translations[0]).toMatchObject({
-      locale: "en",
-      title: "Sample publication",
-      description: "Sample abstract",
-      body: "Sample body",
-      bodyAst: null,
-      hasReadableContent: true
-    });
-    expect(fake.calls).toContainEqual({
-      table: "content_assets",
-      method: "eq",
-      args: ["publication_id", "00000000-0000-4000-8000-000000000401"]
-    });
   });
 
   it("excludes an unsupported AST version from available locales", async () => {
@@ -388,11 +313,7 @@ describe("fetchReaderDocument", () => {
       }
     });
 
-    const result = await fetchReaderDocument(
-      fake.client,
-      "document",
-      "regulations"
-    );
+    const result = await fetchReaderDocument(fake.client, "regulations");
 
     expect(result.kind).toBe("ok");
     if (result.kind !== "ok") return;
@@ -408,9 +329,9 @@ describe("fetchReaderDocument", () => {
       tables: { organization_documents: [], content_assets: [] }
     });
 
-    await expect(
-      fetchReaderDocument(fake.client, "document", "missing")
-    ).resolves.toEqual({ kind: "empty" });
+    await expect(fetchReaderDocument(fake.client, "missing")).resolves.toEqual({
+      kind: "empty"
+    });
   });
 
   it("maps a row query failure to unavailable", async () => {
@@ -419,7 +340,7 @@ describe("fetchReaderDocument", () => {
     });
 
     await expect(
-      fetchReaderDocument(fake.client, "document", "regulations")
+      fetchReaderDocument(fake.client, "regulations")
     ).resolves.toEqual({ kind: "unavailable" });
   });
 
@@ -430,7 +351,7 @@ describe("fetchReaderDocument", () => {
     });
 
     await expect(
-      fetchReaderDocument(fake.client, "document", "regulations")
+      fetchReaderDocument(fake.client, "regulations")
     ).resolves.toEqual({ kind: "unavailable" });
   });
 });

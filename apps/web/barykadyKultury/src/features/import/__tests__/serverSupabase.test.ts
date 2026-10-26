@@ -47,7 +47,7 @@ describe("verifyAdminToken (D-17 root or D-42 importer scope)", () => {
     await expect(
       verifyAdminToken(
         config(
-          user({ role: "editor", scopes: ["publications:write", "importer"] })
+          user({ role: "editor", scopes: ["documents:write", "importer"] })
         ),
         "jwt"
       )
@@ -60,7 +60,7 @@ describe("verifyAdminToken (D-17 root or D-42 importer scope)", () => {
   it("rejects an authenticated editor without the importer scope", async () => {
     await expect(
       verifyAdminToken(
-        config(user({ role: "editor", scopes: ["publications:write"] })),
+        config(user({ role: "editor", scopes: ["documents:write"] })),
         "jwt"
       )
     ).resolves.toBeNull();

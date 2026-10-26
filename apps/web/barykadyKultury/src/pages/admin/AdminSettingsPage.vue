@@ -123,7 +123,7 @@ const { capabilities } = useAuth();
 
 /**
  * Entity tabs mount the shipped pages unchanged. Async components keep the
- * admin settings chunk from eagerly containing five editors (T-044 chunk
+ * admin settings chunk from eagerly containing four editors (T-044 chunk
  * contract); the hosted pages still own their own data and mutation paths.
  */
 const ENTITY_COMPONENTS: Partial<Record<SettingsTabId, Component>> = {
@@ -136,9 +136,6 @@ const ENTITY_COMPONENTS: Partial<Record<SettingsTabId, Component>> = {
   ),
   events: defineAsyncComponent(
     () => import("@/pages/admin/AdminEventsPage.vue")
-  ),
-  publications: defineAsyncComponent(
-    () => import("@/pages/admin/AdminPublicationsPage.vue")
   )
 };
 

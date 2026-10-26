@@ -32,8 +32,8 @@ describe("readerSettingsKey", () => {
     expect(readerSettingsKey("document", "regulations")).toBe(
       "bk.reader.document.regulations"
     );
-    expect(readerSettingsKey("publication", "annual-report")).toBe(
-      "bk.reader.publication.annual-report"
+    expect(readerSettingsKey("document", "annual-report")).toBe(
+      "bk.reader.document.annual-report"
     );
   });
 });
@@ -132,7 +132,7 @@ describe("localStorage round-trip", () => {
   });
 
   it("removes the stored entry on reset", () => {
-    const key = readerSettingsKey("publication", "report");
+    const key = readerSettingsKey("document", "report");
     saveReaderSettings(key, { ...DEFAULT_READER_SETTINGS, textSize: 1 });
 
     removeReaderSettings(key);
@@ -176,7 +176,7 @@ describe("settings inheritance across documents", () => {
     saveReaderSettings(readerSettingsKey("document", "regulations"), chosen);
 
     expect(
-      loadReaderSettings(readerSettingsKey("publication", "annual-report"))
+      loadReaderSettings(readerSettingsKey("document", "annual-report"))
     ).toEqual(chosen);
   });
 
@@ -206,7 +206,7 @@ describe("settings inheritance across documents", () => {
 
     expect(loadReaderSettings(key)).toEqual(DEFAULT_READER_SETTINGS);
     expect(
-      loadReaderSettings(readerSettingsKey("publication", "never-opened"))
+      loadReaderSettings(readerSettingsKey("document", "never-opened"))
     ).toEqual(DEFAULT_READER_SETTINGS);
   });
 

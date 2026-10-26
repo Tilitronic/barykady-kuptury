@@ -59,7 +59,7 @@ describe("tokenizeSearchText", () => {
 describe("searchTextMatches", () => {
   it("matches every query token as a prefix of a candidate token", () => {
     expect(searchTextMatches("Featured projects", ["fea", "proj"])).toBe(true);
-    expect(searchTextMatches("Łódź publications", ["lodz"])).toBe(true);
+    expect(searchTextMatches("Łódź projects", ["lodz"])).toBe(true);
   });
 
   it("uses AND semantics across tokens", () => {

@@ -100,7 +100,7 @@ describe("bk/ wrapper layer", () => {
     expect(input.find(".q-field--outlined").exists()).toBe(true);
 
     const select = await mountWithPlugins(BkSelect, {
-      props: { modelValue: "document", options: ["document", "publication"] }
+      props: { modelValue: "document", options: ["document", "project"] }
     });
     expect(select.find(".q-select").exists()).toBe(true);
     expect(select.find(".q-field--outlined").exists()).toBe(true);

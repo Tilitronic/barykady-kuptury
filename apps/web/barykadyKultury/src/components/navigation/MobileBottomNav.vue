@@ -155,10 +155,6 @@ const ICONS: Record<
       attrs: { x: "4", y: "5", width: "16", height: "15", rx: "2" }
     },
     { tag: "path", attrs: { d: "M4 10h16 M9 3v4 M15 3v4" } }
-  ],
-  publications: [
-    { tag: "path", attrs: { d: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z" } },
-    { tag: "path", attrs: { d: "M5 17h14" } }
   ]
 };
 

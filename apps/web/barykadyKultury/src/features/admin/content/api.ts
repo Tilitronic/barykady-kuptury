@@ -173,7 +173,7 @@ export async function fetchAdminSitePage(
 }
 
 export interface SaveSitePageOptions {
-  /** Preserves the original publication time on a later content edit. */
+  /** Preserves the original published time on a later content edit. */
   readonly existingPublishedAt?: string | null;
 }
 

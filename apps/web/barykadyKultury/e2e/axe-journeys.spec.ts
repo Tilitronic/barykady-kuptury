@@ -5,8 +5,7 @@ import {
   ADMIN_AUTH_USER,
   mockCalendarEvents,
   mockSupabaseAuth,
-  mockSupabaseRest,
-  mockSupabaseStorage
+  mockSupabaseRest
 } from "./support/mocks";
 import {
   EN_PROJECT_SLUG,
@@ -14,8 +13,6 @@ import {
   HOME_PAGE_FIXTURE,
   MOBILE_VIEWPORT,
   PROJECTS_FIXTURE,
-  PUBLICATIONS_FIXTURE,
-  PUBLICATION_SLUG,
   signInAsAdmin
 } from "./support/journey-fixtures";
 import { createProjectStore, mockProjectApi } from "./support/project-store";
@@ -54,17 +51,6 @@ test.describe("T-032 critical axe journeys", () => {
     });
 
     await page.goto(`/en/projects/${EN_PROJECT_SLUG}`);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expectNoBlockingViolations(page);
-  });
-
-  test("publication detail has no blocking violations", async ({ page }) => {
-    await mockSupabaseRest(page, {
-      responses: { publications: PUBLICATIONS_FIXTURE }
-    });
-    await mockSupabaseStorage(page);
-
-    await page.goto(`/en/publications/${PUBLICATION_SLUG}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectNoBlockingViolations(page);
   });

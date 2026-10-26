@@ -246,7 +246,7 @@ export interface SaveProjectOptions {
   readonly id?: string | null;
   /** Preserves the T-030 ordering slot when the featured flag is unchanged. */
   readonly existingFeaturedRank?: number | null;
-  /** Preserves the original publication time on a later content edit. */
+  /** Preserves the original published time on a later content edit. */
   readonly existingPublishedAt?: string | null;
 }
 

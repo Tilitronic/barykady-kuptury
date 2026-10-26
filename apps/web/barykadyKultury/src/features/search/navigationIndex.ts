@@ -6,12 +6,11 @@
  * for Postgres. The registry is deliberately static: the public route map is
  * code (src/router/routes.ts + the consolidated section anchors), not content.
  *
- * The registry is STRUCTURAL after the T-039 review: id, kind, path, keywords
- * (+ the data-driven year literal). Every display string resolves through the
- * injected `translate` against the `search.navEntries.*` catalogue keys —
- * interface chrome belongs to the i18n layer (AGENTS.md rule 9). Keywords stay
- * here as multilingual DATA: they are matching aliases in all three site
- * languages, never rendered.
+ * The registry is STRUCTURAL after the T-039 review: id, kind, path, keywords.
+ * Every display string resolves through the injected `translate` against the
+ * `search.navEntries.*` catalogue keys — interface chrome belongs to the i18n
+ * layer (AGENTS.md rule 9). Keywords stay here as multilingual DATA: they are
+ * matching aliases in all three site languages, never rendered.
  *
  * Degradation contract: with no `translate` injected (pure data-layer tests,
  * SSR before i18n boot) the row still routes correctly and its title falls
@@ -22,10 +21,6 @@
  * projects, authored About sections). A stale hash degrades to the page top —
  * the page itself always resolves; validating every cross-page anchor would
  * require the destination to be loaded, which a header search cannot know.
- *
- * Year sections are data-dependent (publications derive them from
- * `publication_date`), so they are appended only when the caller supplies the
- * year list — never invented here.
  */
 import { DEFAULT_LOCALE, type Locale } from "@/features/i18n/locales";
 
@@ -52,19 +47,9 @@ interface NavigationEntry {
   readonly path: string;
   /** Localized aliases, including the other site languages (match-only). */
   readonly keywords: readonly string[];
-  /**
-   * Data-driven title (publication years are digits, not chrome — the only
-   * display text the registry may carry).
-   */
-  readonly year?: number;
 }
 
 export interface NavigationIndexOptions {
-  /**
-   * Publication years rendered as `#<year>` sections on the publications
-   * page. The UI owns the publication query, so it passes the list here.
-   */
-  readonly publicationYears?: readonly number[];
   /** Catalogue resolver for display text; see `NavigationTranslate`. */
   readonly translate?: NavigationTranslate | undefined;
 }
@@ -87,19 +72,6 @@ const PAGES: readonly NavigationEntry[] = [
     kind: "page",
     path: "projects",
     keywords: ["projects", "projekty", "проєкти", "project", "projekt"]
-  },
-  {
-    id: "publications",
-    kind: "page",
-    path: "publications",
-    keywords: [
-      "publications",
-      "publication",
-      "publikacje",
-      "публікації",
-      "год",
-      "rok"
-    ]
   },
   {
     id: "events",
@@ -243,41 +215,18 @@ export function navigationRoute(locale: Locale, path: string): string {
 }
 
 /**
- * Publication year anchors (`/en/publications#2026`). Years come from the
- * publications data, so the caller supplies them; they are never guessed.
+ * Registry in display order.
  */
-export function publicationYearEntries(
-  years: readonly number[]
-): NavigationEntry[] {
-  return [...new Set(years)]
-    .filter(year => Number.isInteger(year) && year > 0)
-    .sort((a, b) => b - a)
-    .map(year => ({
-      id: `publications-year-${year}`,
-      kind: "section" as const,
-      path: `publications#${year}`,
-      keywords: [String(year), "publications", "publikacje", "публікації"],
-      year
-    }));
+export function buildNavigationIndex(): readonly NavigationEntry[] {
+  return [...BASE_ENTRIES];
 }
 
-/** Registry in display order, optionally including publication years. */
-export function buildNavigationIndex(
-  options: NavigationIndexOptions = {}
-): readonly NavigationEntry[] {
-  return [
-    ...BASE_ENTRIES,
-    ...publicationYearEntries(options.publicationYears ?? [])
-  ];
-}
-
-/** Catalogue title for an entry (year entries display their digit). */
+/** Catalogue title for an entry. */
 function titleOf(
   entry: NavigationEntry,
   locale: Locale,
   options: NavigationIndexOptions
 ): string {
-  if (entry.year !== undefined) return String(entry.year);
   return options.translate?.(`search.navEntries.${entry.id}.title`) ?? entry.id;
 }
 
@@ -287,11 +236,8 @@ function descriptionOf(
   options: NavigationIndexOptions
 ): string | null {
   if (!options.translate) return null;
-  const key =
-    entry.year !== undefined
-      ? "search.navEntries.year.description"
-      : `search.navEntries.${entry.id}.description`;
-  const value = options.translate(key, { year: String(entry.year ?? "") });
+  const key = `search.navEntries.${entry.id}.description`;
+  const value = options.translate(key);
   // An untranslated miss returns the key itself — treat it as absent.
   return value === key ? null : value;
 }
@@ -328,7 +274,7 @@ export function searchNavigation(
 
   const scored: { entry: NavigationEntry; score: number; order: number }[] = [];
 
-  for (const [order, entry] of buildNavigationIndex(options).entries()) {
+  for (const [order, entry] of buildNavigationIndex().entries()) {
     const title = titleOf(entry, locale, options);
     const description = descriptionOf(entry, options) ?? "";
     const keywordText = entry.keywords.join(" ");

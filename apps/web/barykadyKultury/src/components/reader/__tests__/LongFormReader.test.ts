@@ -478,7 +478,7 @@ describe("reading-preference plumbing (header-lane cascade fix)", () => {
   it("opens a never-configured document at the last committed size", async () => {
     localStorage.clear();
     try {
-      saveReaderSettings(readerSettingsKey("publication", "report-2025"), {
+      saveReaderSettings(readerSettingsKey("document", "report-2025"), {
         ...DEFAULT_READER_SETTINGS,
         textSize: 2
       });

@@ -45,6 +45,7 @@ export async function fetchSourceSyncedAt(
   entityId: string
 ): Promise<string | null> {
   const table = kind === "document" ? "organization_documents" : "publications";
+  // Publication owner parked for the next release (branch next-release/publications).
   let data: unknown = null;
   let error: { message: string } | null = null;
   try {

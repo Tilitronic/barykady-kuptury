@@ -26,7 +26,7 @@ const pl: MessageSchema = {
     triggerTooltip: "Szukaj",
     dialogTitle: "Szukaj w serwisie",
     inputLabel: "Szukaj",
-    placeholder: "Szukaj stron, projektów, publikacji…",
+    placeholder: "Szukaj stron, projektów, dokumentów…",
     close: "Zamknij wyszukiwanie",
     hint: "Wpisz co najmniej dwa znaki. Wyniki nawigacji pojawiają się natychmiast.",
     navSection: "Nawigacja",
@@ -42,7 +42,6 @@ const pl: MessageSchema = {
       all: "Wszystko",
       pages: "Strony",
       projects: "Projekty",
-      publications: "Publikacje",
       documents: "Dokumenty",
       team: "Zespół",
       events: "Wydarzenia"
@@ -54,7 +53,6 @@ const pl: MessageSchema = {
     contentKinds: {
       page: "Strona",
       project: "Projekt",
-      publication: "Publikacja",
       document: "Dokument",
       team: "Członek zespołu",
       event: "Wydarzenie"
@@ -72,10 +70,6 @@ const pl: MessageSchema = {
       projects: {
         title: "Projekty",
         description: "Wszystkie projekty, najpierw wyróżnione"
-      },
-      publications: {
-        title: "Publikacje",
-        description: "Raporty i materiały według roku"
       },
       events: {
         title: "Wydarzenia",
@@ -148,8 +142,7 @@ const pl: MessageSchema = {
       "home-explore": {
         title: "Odkrywaj",
         description: "Kontakt, wsparcie i dalsze linki"
-      },
-      year: { description: "Publikacje z roku {year}" }
+      }
     }
   },
   /** Ujednolicony czytnik treści długich (T-040). */
@@ -212,8 +205,7 @@ const pl: MessageSchema = {
     about: "O nas",
     support: "Wesprzyj nas",
     projects: "Projekty",
-    events: "Wydarzenia",
-    publications: "Publikacje"
+    events: "Wydarzenia"
   },
   footer: {
     nav: "Nawigacja stopki",
@@ -335,21 +327,6 @@ const pl: MessageSchema = {
     registerFor: "na {title}",
     rangeTo: "do",
     projectLabel: "Powiązany projekt:"
-  },
-  publications: {
-    title: "Publikacje",
-    description: "Publikacje Barykad Kultury.",
-    empty: "Brak dostępnych publikacji.",
-    undated: "Bez daty",
-    detail: {
-      back: "Powrót do publikacji",
-      filesHeading: "Dostępne pliki"
-    },
-    availability: {
-      download: "Pobieranie",
-      online: "Online"
-    },
-    external: "Otwórz online"
   },
   projects: {
     title: "Projekty",
@@ -535,112 +512,6 @@ const pl: MessageSchema = {
       persisting: "Zapisywanie…",
       progressLabel: "Postęp przesyłania"
     },
-    publications: {
-      title: "Publikacje",
-      description: "Zarządzaj publikacjami organizacji i wersjami plików.",
-      heading: "Publikacje",
-      intro:
-        "Twórz i edytuj publikacje, dołącz jedną wersję pliku na język lub link zewnętrzny, a następnie opublikuj.",
-      newPublication: "Nowa publikacja",
-      empty: "Brak publikacji.",
-      listFailed: "Nie udało się wczytać publikacji.",
-      retry: "Spróbuj ponownie",
-      updatedLabel: "Zaktualizowano",
-      statuses: {
-        draft: "Szkic",
-        published: "Opublikowana",
-        archived: "Zarchiwizowana"
-      },
-      completeness: {
-        label: "Kompletność tłumaczeń",
-        complete: "Kompletna",
-        notStarted: "Nierozpoczęta",
-        missing: "Brakuje: {fields}"
-      },
-      fields: {
-        slug: "Adres URL (slug)",
-        slugHint:
-          "Wspólny dla wszystkich języków; małe litery, cyfry i myślniki.",
-        status: "Status",
-        language: "Język publikacji",
-        languageNone: "Nie określono",
-        publicationDate: "Data publikacji",
-        externalUrl: "Link zewnętrzny",
-        externalUrlHint:
-          "Użyj linku zewnętrznego LUB wersji plików, nigdy obu. Pozostaw puste przy przesyłaniu plików.",
-        sortOrder: "Kolejność",
-        files: "Wersje plików",
-        filesHint:
-          "Jeden plik na język. PDF lub DOCX. Zastąpienie pliku usuwa starą wersję.",
-        label: "Etykieta wersji",
-        labelHint: "Opcjonalnie, np. „Pełny raport (PDF)”.",
-        chooseFile: "Wybierz plik",
-        fileSelected: "Wybrano: {name}",
-        currentFile: "Zapisany plik: {name}",
-        removeFile: "Usuń tę wersję",
-        noFile: "Brak pliku dla tego języka.",
-        existing: "Zapisany"
-      },
-      tabs: {
-        label: "Wersje językowe",
-        en: "Angielski",
-        pl: "Polski",
-        uk: "Ukraiński"
-      },
-      translation: {
-        title: "Tytuł",
-        abstract: "Streszczenie",
-        authors: "Autorzy lub organizacja"
-      },
-      actions: {
-        save: "Zapisz",
-        saving: "Zapisywanie…",
-        publish: "Opublikuj",
-        publishing: "Publikowanie…",
-        unpublish: "Wycofaj",
-        unpublishing: "Wycofywanie…",
-        delete: "Usuń",
-        deleting: "Usuwanie…",
-        cancel: "Anuluj",
-        back: "Wróć do publikacji",
-        edit: "Edytuj"
-      },
-      messages: {
-        draftSaved: "Szkic zapisany.",
-        published: "Opublikowano. Publikacja jest teraz publiczna.",
-        unpublished: "Wycofano. Publikacja nie jest już publiczna.",
-        deleted: "Publikacja usunięta."
-      },
-      errors: {
-        slugRequired: "Wpisz adres URL (slug).",
-        slugFormat: "Użyj małych liter, cyfr i myślników, np. raport-roczny.",
-        slugDuplicate: "Ten adres URL jest już używany przez inną publikację.",
-        dateInvalid: "Wpisz poprawną datę publikacji.",
-        externalUrlInvalid: "Wpisz poprawny adres http(s).",
-        actionBoth: "Użyj linku zewnętrznego albo wersji plików — nie obu.",
-        actionMissing:
-          "Dodaj link zewnętrzny lub co najmniej jedną wersję pliku przed publikacją.",
-        translationTitleRequired:
-          "Wpisz tytuł przed dodaniem streszczenia lub autorów.",
-        publishFallbackIncomplete: "Dodaj angielski tytuł przed publikacją.",
-        saveFailed: "Nie udało się zapisać publikacji. Spróbuj ponownie.",
-        loadFailed: "Nie udało się wczytać publikacji.",
-        unavailable: "Usługa treści nie jest skonfigurowana.",
-        uploadFailed: "Nie udało się przesłać pliku.",
-        invalidUpload: "Wybrany plik jest niedozwolony.",
-        activeContent: "Przesyłanie SVG, HTML i JavaScript jest niedozwolone.",
-        unsupportedFile: "Wybierz plik PDF lub DOCX.",
-        fileTooLarge: "Plik przekracza limit 50 MB.",
-        deleteFailed: "Nie udało się usunąć publikacji. Spróbuj ponownie.",
-        notFound: "Nie znaleziono publikacji."
-      },
-      deleteDialog: {
-        title: "Usunąć tę publikację?",
-        message:
-          "Spowoduje to trwałe usunięcie publikacji, jej tłumaczeń i odwołań do plików. Zapisane pliki są usuwane w miarę możliwości. Tej operacji nie można cofnąć.",
-        confirm: "Usuń publikację"
-      }
-    },
     documents: {
       title: "Dokumenty",
       description: "Zarządzaj dokumentami organizacji do pobrania.",
@@ -771,7 +642,7 @@ const pl: MessageSchema = {
       welcome: "Zalogowano jako {email}.",
       placeholderHeading: "Co tutaj się pojawi",
       placeholder:
-        "Narzędzia zarządzania treścią — stronami, zespołem, publikacjami i wydarzeniami — pojawią się tutaj w miarę ich gotowości."
+        "Narzędzia zarządzania treścią — stronami, zespołem i wydarzeniami — pojawią się tutaj w miarę ich gotowości."
     },
     denied: {
       title: "Brak autoryzacji",
@@ -784,7 +655,7 @@ const pl: MessageSchema = {
     import: {
       title: "Import treści",
       description:
-        "Importuj wersję językową dokumentu lub publikacji z Google Docs w udostępnionym folderze NGO na Dysku Google.",
+        "Importuj wersję językową dokumentu z Google Docs w udostępnionym folderze NGO na Dysku Google.",
       heading: "Import treści",
       intro:
         "Połącz swoje konto Google, otwórz dokument Google z udostępnionego folderu NGO na Dysku Google, sprawdź bezpieczny podgląd i metadane, a następnie opublikuj. Strona publiczna renderuje zapisaną kopię, nigdy iframe.",
@@ -796,7 +667,6 @@ const pl: MessageSchema = {
       fields: {
         kind: "Typ treści",
         document: "Dokument",
-        publication: "Publikacja",
         locale: "Język",
         title: "Tytuł",
         titleHint: "Wymagany dla każdej wersji językowej.",
@@ -1136,7 +1006,6 @@ const pl: MessageSchema = {
         pages: "Strony",
         projects: "Projekty",
         team: "Zespół",
-        publications: "Publikacje",
         documents: "Dokumenty"
       },
       states: {
@@ -1174,8 +1043,7 @@ const pl: MessageSchema = {
         team: "Zespół",
         documents: "Dokumenty",
         projects: "Projekty",
-        events: "Wydarzenia",
-        publications: "Publikacje"
+        events: "Wydarzenia"
       },
       sections: {
         localized: "Dane w wersjach językowych",
@@ -1218,7 +1086,6 @@ const pl: MessageSchema = {
       label: "Twoje uprawnienia",
       pages: "Strony",
       projects: "Projekty",
-      publications: "Publikacje",
       documents: "Dokumenty",
       team: "Zespół",
       events: "Wydarzenia",

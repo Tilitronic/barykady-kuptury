@@ -115,13 +115,11 @@ function okBody(events: NormalizedEvent[]) {
 
 const ROUTES = [
   { path: "/:locale(en|pl|uk)", name: "home", component: HomePage },
-  ...["contact", "support", "projects", "events", "publications", "about"].map(
-    segment => ({
-      path: `/:locale(en|pl|uk)/${segment}`,
-      name: segment,
-      component: { template: "<div />" }
-    })
-  ),
+  ...["contact", "support", "projects", "events", "about"].map(segment => ({
+    path: `/:locale(en|pl|uk)/${segment}`,
+    name: segment,
+    component: { template: "<div />" }
+  })),
   {
     path: "/:locale(en|pl|uk)/projects/:slug",
     name: "project-detail",
@@ -536,7 +534,7 @@ describe("primary CTA", () => {
 });
 
 describe("explore links", () => {
-  it("routes to Publications, Contact and Support only (m3)", async () => {
+  it("routes to Contact and Support only (m3)", async () => {
     stubFetch(okBody([]));
     const { wrapper } = await mountHome({
       site_pages: [HOME_PAGE_ROW],
@@ -545,7 +543,7 @@ describe("explore links", () => {
 
     // Explore must not repeat sections already on the page: Projects and
     // Events keep their own view-all links, so they leave this list.
-    for (const segment of ["publications", "contact", "support"]) {
+    for (const segment of ["contact", "support"]) {
       expect(
         wrapper.find(`.home-explore__link[href="/en/${segment}"]`).exists(),
         `link to /en/${segment}`

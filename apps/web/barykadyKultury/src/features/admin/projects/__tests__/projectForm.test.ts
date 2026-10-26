@@ -91,7 +91,7 @@ describe("validateProjectForm — publish gate", () => {
 
   it("allows a non-fallback locale to stay incomplete when publishing", () => {
     // pl/uk are simply not public until complete; the fallback is what gates
-    // the root publication (T-027 scope: "complete locale to publish that
+    // the root published state (T-027 scope: "complete locale to publish that
     // locale").
     const errors = validateProjectForm(form(), { mode: "publish" });
 

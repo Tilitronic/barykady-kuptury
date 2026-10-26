@@ -48,7 +48,6 @@ function model(
     documentType: "regulations",
     language: null,
     publicationDate: null,
-    externalUrl: null,
     allowOriginalDownload: false,
     updatedAt: "2026-10-20T12:00:00Z"
   };
@@ -94,7 +93,6 @@ function setup(options: SetupOptions = {}) {
   const scope = effectScope();
   const reader = scope.run(() =>
     useReaderDocument({
-      kind: "document",
       slug,
       locale,
       requestedLang,
@@ -353,11 +351,11 @@ describe("useReaderDocument", () => {
       }
     );
 
-    fetchMock.mockImplementation((_client, _kind, slug) =>
+    fetchMock.mockImplementation((_client, slug) =>
       slug === "first"
         ? first
         : Promise.resolve({
-            kind: "ok",
+            kind: "ok" as const,
             items: [{ ...model([translation("en")]), slug: "second" }]
           })
     );

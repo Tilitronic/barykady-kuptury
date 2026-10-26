@@ -123,7 +123,7 @@ export async function mockSupabaseRest(
     // (T-040): the reader API delegates published+slug selection to the DB,
     // so a filter-blind fake handed drafts and foreign slugs to `data[0]`.
     // Rows without the field pass through — fixtures model projections that
-    // legitimately omit columns (e.g. the publications-years query).
+    // legitimately omit columns.
     const filters = [...url.searchParams.entries()].filter(([, value]) =>
       value.startsWith("eq.")
     );
@@ -228,24 +228,27 @@ export const VIEWER_AUTH_USER: E2EAuthUser = {
 };
 
 /**
- * T-046 fixture: a publications editor. `importer` is included because the
- * shipped publication-publishing surface is the import page; the scenario's
- * point is that no project/team/document capability is present. The DB proof
- * that this account may write publications and not projects lives in
- * `supabase/tests/scoped_admin_matrix_test.sql`.
+ * Reads the bearer token supabase-js persisted after the mocked sign-in. The
+ * storage key is derived from the project URL, so the helper scans for the
+ * `-auth-token` suffix instead of hard-coding it.
  */
-export const PUBLICATIONS_EDITOR_AUTH_USER: E2EAuthUser = {
-  ...ADMIN_AUTH_USER,
-  id: "00000000-0000-4000-8000-000000000003",
-  email: "editor@demo.local",
-  app_metadata: {
-    provider: "email",
-    providers: ["email"],
-    role: "editor",
-    scopes: ["publications:write", "importer"]
-  },
-  user_metadata: { email: "editor@demo.local" }
-};
+export async function readSupabaseAccessToken(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (!key || !key.endsWith("-auth-token")) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw) as { access_token?: unknown };
+        if (typeof parsed.access_token === "string") return parsed.access_token;
+      } catch {
+        // Not the session envelope; keep scanning.
+      }
+    }
+    return "";
+  });
+}
 
 /** T-046 fixture: the mirror case — project editor without import access. */
 export const PROJECT_EDITOR_AUTH_USER: E2EAuthUser = {
@@ -508,11 +511,6 @@ export async function mockImportPipeline(
   });
 
   await page.route("**/rest/v1/organization_documents*", async route => {
-    const rows = filterEqRows(route.request().url(), documents);
-    await fulfillRows(route, rows);
-  });
-
-  await page.route("**/rest/v1/publications*", async route => {
     const rows = filterEqRows(route.request().url(), documents);
     await fulfillRows(route, rows);
   });

@@ -13,14 +13,13 @@ import {
 import type { Database } from "@/types/database.types";
 
 /**
- * T-029 — the ONE upload seam shared by covers, portraits, publications and
- * documents.
+ * T-029 — the ONE upload seam shared by covers, portraits and documents.
  *
  * Design authority:
  *   - docs/architecture.md §6: validate type/size and safe names BEFORE any
  *     bytes are transferred; the bucket policy is the server authority.
  *   - docs/architecture.md §6.1: uploads ride `media:write` for public-media
- *     and `publications:write` / `documents:write` for public-documents. This
+ *     and `documents:write` for public-documents. This
  *     module never chooses a scope; it chooses the bucket the feature owns.
  *   - docs/tickets/T-029-admin-publications-documents.md: validate →
  *     upload → persist the storage PATH (never a public URL) → show progress
@@ -101,7 +100,7 @@ export interface UseUploadOptions {
     | null
     | Ref<SupabaseClient<Database> | null>;
   readonly bucket: typeof PUBLIC_DOCUMENTS_BUCKET | typeof PUBLIC_MEDIA_BUCKET;
-  /** Object-key prefix (e.g. `publications`, `documents`, `team`). */
+  /** Object-key prefix (e.g. `documents`, `team`). */
   readonly folder?: string;
   /** Names already present in the folder, for collision-safe naming. */
   readonly existingNames?: readonly string[];

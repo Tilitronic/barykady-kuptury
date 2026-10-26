@@ -62,6 +62,7 @@ export interface ServerGoogleSyncParams {
 }
 
 function tableFor(kind: "document" | "publication"): string {
+  // Publication owner parked for the next release (branch next-release/publications).
   return kind === "document" ? "organization_documents" : "publications";
 }
 

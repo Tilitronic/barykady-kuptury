@@ -8,7 +8,6 @@ import type {
   ReaderAsset,
   ReaderDocumentModel,
   ReaderDocumentV1,
-  ReaderEntityKind,
   ReaderTranslation
 } from "./types";
 
@@ -50,26 +49,6 @@ type DocumentTranslationRow = {
   body_ast_version: number | null;
 };
 
-type PublicationRow = {
-  id: string;
-  slug: string;
-  language: Database["public"]["Enums"]["content_locale"] | null;
-  publication_date: string | null;
-  external_url: string | null;
-  updated_at: string;
-  allow_original_download: boolean;
-  publication_translations: PublicationTranslationRow[];
-};
-
-type PublicationTranslationRow = {
-  locale: Locale;
-  title: string;
-  abstract: string | null;
-  body: string | null;
-  body_ast: Json | null;
-  body_ast_version: number | null;
-};
-
 type AssetRow = {
   id: string;
   locale: Locale;
@@ -90,17 +69,6 @@ const DOCUMENT_SELECT = [
   "updated_at",
   "allow_original_download",
   "organization_document_translations(locale, title, description, body, body_ast, body_ast_version)"
-].join(", ");
-
-const PUBLICATION_SELECT = [
-  "id",
-  "slug",
-  "language",
-  "publication_date",
-  "external_url",
-  "updated_at",
-  "allow_original_download",
-  "publication_translations(locale, title, abstract, body, body_ast, body_ast_version)"
 ].join(", ");
 
 const ASSET_SELECT =
@@ -198,31 +166,6 @@ function mapDocument(
     documentType: row.document_type,
     language: row.language,
     publicationDate: row.publication_date,
-    externalUrl: null,
-    updatedAt: row.updated_at,
-    allowOriginalDownload: row.allow_original_download === true
-  };
-}
-
-function mapPublication(
-  row: PublicationRow,
-  assets: readonly AssetRow[]
-): ReaderDocumentModel {
-  const translations = row.publication_translations.map(translation =>
-    readableTranslation(translation, translation.abstract)
-  );
-
-  return {
-    id: row.id,
-    kind: "publication",
-    slug: row.slug,
-    translations,
-    availableLocales: availableLocales(translations),
-    assets: assets.map(mapAsset),
-    documentType: null,
-    language: row.language,
-    publicationDate: row.publication_date,
-    externalUrl: row.external_url,
     updatedAt: row.updated_at,
     allowOriginalDownload: row.allow_original_download === true
   };
@@ -257,37 +200,8 @@ async function fetchDocument(
   return { kind: "ok", items: [mapDocument(row, assets ?? [])] };
 }
 
-async function fetchPublication(
-  supabase: SupabaseClient<Database>,
-  slug: string
-): Promise<ContentResult<ReaderDocumentModel>> {
-  const { data, error } = await supabase
-    .from("publications")
-    .select(PUBLICATION_SELECT)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .limit(1)
-    .overrideTypes<PublicationRow[], { merge: false }>();
-
-  if (error) return unavailable();
-
-  const row = data?.[0];
-  if (!row) return { kind: "empty" };
-
-  const { data: assets, error: assetError } = await supabase
-    .from("content_assets")
-    .select(ASSET_SELECT)
-    .eq("publication_id", row.id)
-    .order("locale", { ascending: true })
-    .overrideTypes<AssetRow[], { merge: false }>();
-
-  if (assetError) return unavailable();
-
-  return { kind: "ok", items: [mapPublication(row, assets ?? [])] };
-}
-
 /**
- * Fetches a published document or publication by its canonical slug.
+ * Fetches a published document by its canonical slug.
  *
  * Null client → `unavailable` (the app is not configured); no row → `empty`.
  * Any query failure collapses to `unavailable`, never a thrown error into the
@@ -295,7 +209,6 @@ async function fetchPublication(
  */
 export async function fetchReaderDocument(
   supabase: SupabaseClient<Database> | null,
-  kind: ReaderEntityKind,
   slug: string
 ): Promise<ContentResult<ReaderDocumentModel>> {
   if (!supabase) return unavailable();
@@ -304,9 +217,7 @@ export async function fetchReaderDocument(
   if (canonicalSlug.length === 0) return { kind: "empty" };
 
   try {
-    return kind === "document"
-      ? await fetchDocument(supabase, canonicalSlug)
-      : await fetchPublication(supabase, canonicalSlug);
+    return await fetchDocument(supabase, canonicalSlug);
   } catch {
     return unavailable();
   }

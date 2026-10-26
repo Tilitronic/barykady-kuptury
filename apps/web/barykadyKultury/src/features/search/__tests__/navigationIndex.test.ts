@@ -4,7 +4,6 @@ import {
   MAX_NAVIGATION_RESULTS,
   buildNavigationIndex,
   navigationRoute,
-  publicationYearEntries,
   searchNavigation
 } from "@/features/search/navigationIndex";
 import type { NavigationTranslate } from "@/features/search/navigationIndex";
@@ -122,24 +121,6 @@ describe("searchNavigation", () => {
     expect(results.length).toBeLessThanOrEqual(MAX_NAVIGATION_RESULTS);
     expect(results.length).toBeGreaterThan(0);
   });
-
-  it("appends publication year sections only when years are supplied", () => {
-    expect(
-      searchNavigation("2026", "en", { translate: makeTranslate("en") })
-    ).toEqual([]);
-
-    const [year] = searchNavigation("2026", "en", {
-      publicationYears: [2026, 2025],
-      translate: makeTranslate("en")
-    });
-    expect(year).toMatchObject({
-      id: "publications-year-2026",
-      kind: "section",
-      title: "2026",
-      route: "/en/publications#2026"
-    });
-    expect(year?.description).toBe("Publications from 2026");
-  });
 });
 
 describe("registry helpers", () => {
@@ -158,15 +139,6 @@ describe("registry helpers", () => {
     );
   });
 
-  it("deduplicates and orders year entries newest-first", () => {
-    const entries = publicationYearEntries([2024, 2026, 2024, 2025]);
-    expect(entries.map(entry => entry.id)).toEqual([
-      "publications-year-2026",
-      "publications-year-2025",
-      "publications-year-2024"
-    ]);
-  });
-
   it("includes every contract area in the base registry", () => {
     const ids = buildNavigationIndex().map(entry => entry.id);
 
@@ -182,7 +154,6 @@ describe("registry helpers", () => {
       "projects",
       "projects-featured",
       "projects-all",
-      "publications",
       "events",
       "events-upcoming",
       "events-past",
@@ -201,20 +172,12 @@ describe("registry helpers", () => {
   it("every registry id has title and description keys in all catalogues", () => {
     for (const locale of ["en", "pl", "uk"] as const) {
       const translate = makeTranslate(locale);
-      for (const entry of buildNavigationIndex({
-        publicationYears: [2026]
-      })) {
-        // Year titles are the data digit itself (never chrome); only their
-        // description resolves through the catalogue.
-        if (entry.year === undefined) {
-          const titleKey = `search.navEntries.${entry.id}.title`;
-          const title = translate(titleKey);
-          expect(title === titleKey, `${locale} ${entry.id} title`).toBe(false);
-        }
+      for (const entry of buildNavigationIndex()) {
+        const titleKey = `search.navEntries.${entry.id}.title`;
+        const title = translate(titleKey);
+        expect(title === titleKey, `${locale} ${entry.id} title`).toBe(false);
 
-        const descriptionKey = entry.year
-          ? "search.navEntries.year.description"
-          : `search.navEntries.${entry.id}.description`;
+        const descriptionKey = `search.navEntries.${entry.id}.description`;
         const description = translate(descriptionKey);
         expect(
           description === descriptionKey,

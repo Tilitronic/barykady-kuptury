@@ -210,34 +210,6 @@ export const routes: RouteRecordRaw[] = [
           }
         }
       },
-      // Publications (T-020 real content)
-      {
-        path: "publications",
-        name: "publications",
-        component: () => import("@/pages/[locale]/publications.vue"),
-        meta: {
-          pageMeta: {
-            titleKey: "publications.title",
-            descriptionKey: "publications.description"
-          }
-        }
-      },
-      // Publications → detail (T-020, D-24). One canonical slug is shared by
-      // every locale; language switching only swaps the prefix. Resolution is
-      // strict: the row must be published and have a translation for the
-      // requested locale, otherwise the page renders 404 content in-page —
-      // never a cross-locale match.
-      {
-        path: "publications/:slug",
-        name: "publication-detail",
-        component: () => import("@/pages/[locale]/publication-detail.vue"),
-        meta: {
-          pageMeta: {
-            titleKey: "publications.title",
-            descriptionKey: "publications.description"
-          }
-        }
-      },
       // Locale-prefixed catch-all — unknown sub-paths within a valid locale.
       // Does NOT redirect so the URL is preserved (T-009 acceptance criteria).
       {
@@ -456,49 +428,7 @@ export const routes: RouteRecordRaw[] = [
           }
         }
       },
-      // ── T-029 publications & documents ───────────────────────────────────
-      // `publications/new` precedes `publications/:id` so the static segment
-      // is unambiguous. The URL xor file invariant and file uploads live in
-      // these pages; the RPC re-checks `publications:write` at the boundary.
-      {
-        path: "publications",
-        name: "admin-publications",
-        component: () => import("@/pages/admin/AdminPublicationsPage.vue"),
-        meta: {
-          requiresAdmin: true,
-          requiresCapability: "publications:write",
-          pageMeta: {
-            titleKey: "admin.publications.title",
-            descriptionKey: "admin.publications.description"
-          }
-        }
-      },
-      {
-        path: "publications/new",
-        name: "admin-publication-new",
-        component: () => import("@/pages/admin/AdminPublicationEditPage.vue"),
-        meta: {
-          requiresAdmin: true,
-          requiresCapability: "publications:write",
-          pageMeta: {
-            titleKey: "admin.publications.title",
-            descriptionKey: "admin.publications.description"
-          }
-        }
-      },
-      {
-        path: "publications/:id",
-        name: "admin-publication-edit",
-        component: () => import("@/pages/admin/AdminPublicationEditPage.vue"),
-        meta: {
-          requiresAdmin: true,
-          requiresCapability: "publications:write",
-          pageMeta: {
-            titleKey: "admin.publications.title",
-            descriptionKey: "admin.publications.description"
-          }
-        }
-      },
+      // ── T-029 documents ──────────────────────────────────────────────────
       {
         path: "documents",
         name: "admin-documents",

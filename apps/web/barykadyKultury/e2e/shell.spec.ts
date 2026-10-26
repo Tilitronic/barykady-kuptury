@@ -69,15 +69,10 @@ test.describe("shell — skip link and landmarks", () => {
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
 
-  test("six nav destinations are present in every locale", async ({ page }) => {
-    const destinations = [
-      "contact",
-      "about",
-      "support",
-      "projects",
-      "events",
-      "publications"
-    ];
+  test("five nav destinations are present in every locale", async ({
+    page
+  }) => {
+    const destinations = ["contact", "about", "support", "projects", "events"];
 
     for (const locale of ["en", "pl", "uk"] as const) {
       await page.goto(`/${locale}`);
@@ -237,7 +232,7 @@ test.describe("shell — nav/controls overlap regression", () => {
         page.getByTestId("main-nav").locator("a[href*='/contact']")
       ).toBeVisible();
       await expect(
-        page.getByTestId("main-nav").locator("a[href*='/publications']")
+        page.getByTestId("main-nav").locator("a[href*='/events']")
       ).toBeVisible();
 
       // Close before the next locale.

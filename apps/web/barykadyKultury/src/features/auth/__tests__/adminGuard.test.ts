@@ -210,19 +210,19 @@ describe("admins", () => {
 });
 
 describe("scoped administrators (T-046/D-42)", () => {
-  const publicationsOnly: readonly AdminScope[] = ["publications:write"];
+  const documentsOnly: readonly AdminScope[] = ["documents:write"];
 
   it("pass a route whose capability they hold", async () => {
     const decision = await decide(
       "admin",
       makeTo({
-        name: "admin-publications",
-        path: "/en/admin/publications",
+        name: "admin-documents",
+        path: "/en/admin/documents",
         locale: "en",
         requiresAdmin: true,
-        requiresCapability: "publications:write"
+        requiresCapability: "documents:write"
       }),
-      publicationsOnly
+      documentsOnly
     );
     expect(decision).toBe(true);
   });
@@ -237,7 +237,7 @@ describe("scoped administrators (T-046/D-42)", () => {
         requiresAdmin: true,
         requiresCapability: "projects:write"
       }),
-      publicationsOnly
+      documentsOnly
     );
     expect(decision).toEqual({
       name: ADMIN_DENIED_NAME,
@@ -255,7 +255,7 @@ describe("scoped administrators (T-046/D-42)", () => {
         locale: "en",
         query: { [CAPABILITY_QUERY_KEY]: "projects:write" }
       }),
-      publicationsOnly
+      documentsOnly
     );
     expect(decision).toBe(true);
   });
@@ -268,7 +268,7 @@ describe("scoped administrators (T-046/D-42)", () => {
         path: "/en/admin/access-denied",
         locale: "en"
       }),
-      publicationsOnly
+      documentsOnly
     );
     expect(decision).toEqual({
       name: ADMIN_DASHBOARD_NAME,
@@ -295,12 +295,12 @@ describe("scoped administrators (T-046/D-42)", () => {
     const decision = await decide(
       "admin",
       makeTo({
-        name: "admin-publications",
-        path: "/en/admin/publications",
+        name: "admin-documents",
+        path: "/en/admin/documents",
         locale: "en",
-        requiresCapability: "publications:write"
+        requiresCapability: "documents:write"
       }),
-      publicationsOnly
+      documentsOnly
     );
     expect(decision).toBe(true);
   });

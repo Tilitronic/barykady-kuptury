@@ -71,17 +71,6 @@ function coverageTables() {
         ]
       }
     ],
-    publications: [
-      {
-        id: "publication-1",
-        status: "published",
-        sort_order: 0,
-        updated_at: FIXED,
-        publication_translations: [
-          { locale: "en", slug: "report", title: "Report", needs_review: false }
-        ]
-      }
-    ],
     organization_documents: [
       {
         id: "document-1",
@@ -150,15 +139,9 @@ test.describe("admin coverage", () => {
       page.getByTestId("coverage-state-pages-page-about-en")
     ).toHaveText("Published");
 
-    // All five entity tables render, including the document that exists only
+    // All four entity tables render, including the document that exists only
     // in Ukrainian.
-    for (const entity of [
-      "pages",
-      "projects",
-      "team",
-      "publications",
-      "documents"
-    ]) {
+    for (const entity of ["pages", "projects", "team", "documents"]) {
       await expect(page.getByTestId(`coverage-table-${entity}`)).toBeVisible();
     }
     await expect(

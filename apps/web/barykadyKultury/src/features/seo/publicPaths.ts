@@ -12,10 +12,10 @@ import paths from "./public-paths.json";
  * Exclusions (documented because silence looks like an oversight):
  *   - `/about/team` and `/about/documents` are redirects into the consolidated
  *     About page (T-039, D-25); redirecting URLs must not be in a sitemap.
- *   - `projects/:slug`, `publications/:slug`, `about/documents/:slug` are
- *     content-dependent. With SPA rendering (D-10) their published set is only
- *     known at request time, so they are deferred to the documented manual /
- *     future prerender sitemap step (see docs/environment.md).
+ *   - `projects/:slug`, `about/documents/:slug` are content-dependent. With
+ *     SPA rendering (D-10) their published set is only known at request time,
+ *     so they are deferred to the documented manual / future prerender
+ *     sitemap step (see docs/environment.md).
  *   - admin and not-found routes are noindex.
  *
  * `publicPaths.test.ts` fails when a static public route is added or removed

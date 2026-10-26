@@ -7,10 +7,10 @@ import {
 } from "./support/mocks";
 import { test } from "./support/network-guard";
 import {
-  createAdminContentStore,
-  mockAdminContentApi,
-  type AdminContentStore
-} from "./support/publication-admin-store";
+  createAdminDocumentStore,
+  mockAdminDocumentApi,
+  type AdminDocumentStore
+} from "./support/admin-document-store";
 
 /**
  * T-029 — admin documents E2E.
@@ -30,9 +30,9 @@ async function signInAsAdmin(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-async function install(page: Page, store: AdminContentStore): Promise<void> {
+async function install(page: Page, store: AdminDocumentStore): Promise<void> {
   await mockSupabaseRest(page);
-  await mockAdminContentApi(page, store);
+  await mockAdminDocumentApi(page, store);
 }
 
 test.describe("admin documents", () => {
@@ -41,7 +41,7 @@ test.describe("admin documents", () => {
     browser
   }) => {
     await mockSupabaseAuth(page);
-    const store = createAdminContentStore();
+    const store = createAdminDocumentStore();
     await install(page, store);
     await signInAsAdmin(page);
 

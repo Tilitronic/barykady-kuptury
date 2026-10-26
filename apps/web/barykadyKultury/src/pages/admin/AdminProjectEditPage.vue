@@ -391,7 +391,7 @@ const deleteOpen = ref(false);
  * Shared T-029 upload seam. Cover uploads previously lived in
  * `features/admin/projects/api`; the composable is now the single
  * validate → upload → cleanup implementation for covers, portraits,
- * publications and documents.
+ * and documents.
  */
 const coverUpload = useUpload({
   supabase: client,

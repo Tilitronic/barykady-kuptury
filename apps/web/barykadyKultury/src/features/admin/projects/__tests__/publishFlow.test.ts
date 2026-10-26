@@ -152,7 +152,7 @@ describe("saveProject", () => {
         p_id: EXISTING_ID,
         p_status: "published",
         // Featured keeps its existing rank (ordering is T-030); publishing
-        // keeps the original publication timestamp.
+        // keeps the original published timestamp.
         p_featured_rank: 3,
         p_published_at: "2026-04-01T09:00:00Z"
       }
@@ -161,7 +161,7 @@ describe("saveProject", () => {
     expect(callsOf(fake, "update")).toHaveLength(0);
   });
 
-  it("stamps a fresh publication time when publishing without one", async () => {
+  it("stamps a fresh published time when publishing without one", async () => {
     const fake = createFakeSupabase({ rpc: { data: PROJECT_ID } });
 
     await saveProject(fake.client, form({ status: "published" }));
@@ -181,7 +181,7 @@ describe("saveProject", () => {
 });
 
 describe("publishProject", () => {
-  it("sends one atomic lifecycle transition with a publication timestamp", async () => {
+  it("sends one atomic lifecycle transition with a published timestamp", async () => {
     const fake = createFakeSupabase();
 
     const result = await publishProject(

@@ -92,7 +92,6 @@ const requestedLang = computed<string | null>(() => {
 });
 
 const reader = useReaderDocument({
-  kind: "document",
   slug: requestedSlug,
   locale: currentLocale,
   requestedLang,

@@ -16,7 +16,7 @@ import type { NormalizedEvent } from "./normalize";
 /**
  * Reactive data source for the Events page (T-024).
  *
- * Mirrors `useProjects`/`usePublications` — inject the Supabase client, expose
+ * Mirrors `useProjects` — inject the Supabase client, expose
  * a reactive `ContentResult`, discard stale responses, re-fetch on locale
  * change — and keeps the reviewed boundary rule: components receive plain
  * view models only, so the calendar fetch, the link query and the

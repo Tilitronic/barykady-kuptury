@@ -32,7 +32,6 @@ export interface NavigationSearchResult {
 export type ContentSearchKind =
   | "page"
   | "project"
-  | "publication"
   | "document"
   | "team"
   | "event";
@@ -48,7 +47,6 @@ export type SiteSearchFilter =
   | "all"
   | "pages"
   | "projects"
-  | "publications"
   | "documents"
   | "team"
   | "events";

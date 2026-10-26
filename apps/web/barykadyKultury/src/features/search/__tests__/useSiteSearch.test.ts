@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { effectScope, nextTick, ref } from "vue";
-import type { Ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { searchEvents } from "@/features/search/eventsSearch";
@@ -103,7 +102,6 @@ function eventResult(id: string, title: string): ContentSearchResult {
 function setup(options: {
   routeName?: string | null;
   supabase: SupabaseClient<Database> | null;
-  publicationYears?: Ref<readonly number[]>;
 }) {
   const locale = ref<"en" | "pl" | "uk">("en");
   const routeName = ref<string | null | undefined>(options.routeName);
@@ -113,10 +111,7 @@ function setup(options: {
     useSiteSearch({
       locale,
       routeName,
-      supabase: options.supabase,
-      ...(options.publicationYears
-        ? { publicationYears: options.publicationYears }
-        : {})
+      supabase: options.supabase
     })
   );
 
@@ -129,8 +124,6 @@ describe("filter mapping", () => {
   it("maps routes to the default chip", () => {
     expect(filterForRoute("projects")).toBe("projects");
     expect(filterForRoute("project-detail")).toBe("projects");
-    expect(filterForRoute("publications")).toBe("publications");
-    expect(filterForRoute("publication-detail")).toBe("publications");
     expect(filterForRoute("events")).toBe("events");
     expect(filterForRoute("about")).toBe("all");
     expect(filterForRoute(null)).toBe("all");
@@ -140,7 +133,6 @@ describe("filter mapping", () => {
     expect(filterToSourceKinds("all")).toBeNull();
     expect(filterToSourceKinds("pages")).toEqual(["page"]);
     expect(filterToSourceKinds("projects")).toEqual(["project"]);
-    expect(filterToSourceKinds("publications")).toEqual(["publication"]);
     expect(filterToSourceKinds("documents")).toEqual(["document"]);
     expect(filterToSourceKinds("team")).toEqual(["team"]);
     expect(filterToSourceKinds("events")).toEqual([]);
@@ -165,13 +157,6 @@ describe("useSiteSearch", () => {
     });
 
     expect(harness.filter.value).toBe("projects");
-
-    harness.routeName.value = "publication-detail";
-    await nextTick();
-    expect(harness.filter.value).toBe("publications");
-
-    harness.setFilter("team");
-    expect(harness.filter.value).toBe("team");
 
     harness.routeName.value = "contact";
     await nextTick();
@@ -214,25 +199,6 @@ describe("useSiteSearch", () => {
       search_query: "sample",
       result_kinds: ["project"]
     });
-
-    harness.stop();
-  });
-
-  it("includes publication year anchors when the UI supplies years", async () => {
-    const fake = createRpcFake(() => ({ data: [] }));
-    const publicationYears = ref<readonly number[]>([2026]);
-    const harness = setup({
-      routeName: "publications",
-      supabase: fake.client,
-      publicationYears
-    });
-
-    harness.query.value = "2026";
-    await nextTick();
-
-    expect(harness.navigationResults.value).toContainEqual(
-      expect.objectContaining({ route: "/en/publications#2026" })
-    );
 
     harness.stop();
   });

@@ -33,10 +33,10 @@ const adminUser = {
   app_metadata: { role: "admin" }
 } as unknown as User;
 
-const publicationsEditor = {
+const documentsEditor = {
   id: "22222222-2222-4222-8222-222222222222",
-  email: "publications@demo.local",
-  app_metadata: { role: "editor", scopes: ["publications:write"] }
+  email: "documents@demo.local",
+  app_metadata: { role: "editor", scopes: ["documents:write"] }
 } as unknown as User;
 
 const importerEditor = {
@@ -117,7 +117,6 @@ describe("landmarks and navigation", () => {
       "Site pages",
       "Projects",
       "Team",
-      "Publications",
       "Documents",
       "Events",
       // T-031: read-only coverage has no capability gate, so it is present for
@@ -138,9 +137,6 @@ describe("landmarks and navigation", () => {
       wrapper.get("[data-testid='admin-nav-team']").attributes("href")
     ).toBe("/en/admin/team");
     expect(
-      wrapper.get("[data-testid='admin-nav-publications']").attributes("href")
-    ).toBe("/en/admin/publications");
-    expect(
       wrapper.get("[data-testid='admin-nav-documents']").attributes("href")
     ).toBe("/en/admin/documents");
     expect(
@@ -155,22 +151,22 @@ describe("landmarks and navigation", () => {
   });
 
   it("hides every affordance outside a scoped editor's capabilities", async () => {
-    configureAuth(fakeAuth(publicationsEditor));
+    configureAuth(fakeAuth(documentsEditor));
     await whenAuthReady();
 
     const wrapper = await mountLayout();
 
-    // Publications-only: only the dashboard + their own area (T-046 hiding
-    // rule). Projects, documents and import stay hidden.
+    // Documents-only: only the dashboard + their own area (T-046 hiding
+    // rule). Projects and import stay hidden.
     const links = wrapper
       .findAll("nav a")
       .map(link => link.text())
       .filter(Boolean);
     expect(links).toEqual([
       "Dashboard",
-      // T-048: the publications editor also has a tab in the settings surface.
+      // T-048: the documents editor also has a tab in the settings surface.
       "Settings",
-      "Publications",
+      "Documents",
       // T-031 read-only report: no capability required.
       "Translation coverage"
     ]);
@@ -178,9 +174,6 @@ describe("landmarks and navigation", () => {
       false
     );
     expect(wrapper.find("[data-testid='admin-nav-import']").exists()).toBe(
-      false
-    );
-    expect(wrapper.find("[data-testid='admin-nav-documents']").exists()).toBe(
       false
     );
   });

@@ -38,31 +38,12 @@ describe("AdminSubmitShell", () => {
       props: BASE,
       slots: {
         "project-extra": '<p data-testid="project-extra">cover</p>',
-        "publication-extra": '<p data-testid="publication-extra">source</p>',
         "event-extra": '<p data-testid="event-extra">mapping</p>'
       }
     });
 
     expect(project.find('[data-testid="project-extra"]').exists()).toBe(true);
-    expect(project.find('[data-testid="publication-extra"]').exists()).toBe(
-      false
-    );
     expect(project.find('[data-testid="event-extra"]').exists()).toBe(false);
-
-    const publication = await mountWithPlugins(AdminSubmitShell, {
-      props: { ...BASE, mode: "publication" },
-      slots: {
-        "project-extra": '<p data-testid="project-extra">cover</p>',
-        "publication-extra": '<p data-testid="publication-extra">source</p>'
-      }
-    });
-
-    expect(publication.find('[data-testid="publication-extra"]').exists()).toBe(
-      true
-    );
-    expect(publication.find('[data-testid="project-extra"]').exists()).toBe(
-      false
-    );
   });
 
   it("renders the actions slot and a pending label without disabling the contract", async () => {

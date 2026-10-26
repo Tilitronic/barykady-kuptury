@@ -87,20 +87,6 @@ declare module 'vue-router/auto-routes' {
       { locale: ParamValue<false> },
       | never
     >,
-    '/[locale]/publication-detail': RouteRecordInfo<
-      '/[locale]/publication-detail',
-      '/:locale/publication-detail',
-      { locale: ParamValue<true> },
-      { locale: ParamValue<false> },
-      | never
-    >,
-    '/[locale]/publications': RouteRecordInfo<
-      '/[locale]/publications',
-      '/:locale/publications',
-      { locale: ParamValue<true> },
-      { locale: ParamValue<false> },
-      | never
-    >,
     '/[locale]/support': RouteRecordInfo<
       '/[locale]/support',
       '/:locale/support',
@@ -181,20 +167,6 @@ declare module 'vue-router/auto-routes' {
     '/admin/AdminProjectsPage': RouteRecordInfo<
       '/admin/AdminProjectsPage',
       '/admin/AdminProjectsPage',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/admin/AdminPublicationEditPage': RouteRecordInfo<
-      '/admin/AdminPublicationEditPage',
-      '/admin/AdminPublicationEditPage',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
-    '/admin/AdminPublicationsPage': RouteRecordInfo<
-      '/admin/AdminPublicationsPage',
-      '/admin/AdminPublicationsPage',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -311,22 +283,6 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/[locale]/publication-detail.vue': {
-      routes:
-        | '/[locale]/publication-detail'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/[locale]/publications.vue': {
-      routes:
-        | '/[locale]/publications'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
     'src/pages/[locale]/support.vue': {
       routes:
         | '/[locale]/support'
@@ -418,22 +374,6 @@ declare module 'vue-router/auto-routes' {
     'src/pages/admin/AdminProjectsPage.vue': {
       routes:
         | '/admin/AdminProjectsPage'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/admin/AdminPublicationEditPage.vue': {
-      routes:
-        | '/admin/AdminPublicationEditPage'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/pages/admin/AdminPublicationsPage.vue': {
-      routes:
-        | '/admin/AdminPublicationsPage'
       views:
         | never
       pathParamNames:

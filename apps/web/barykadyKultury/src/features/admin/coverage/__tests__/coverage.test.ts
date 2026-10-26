@@ -41,7 +41,6 @@ describe("buildCoverageReport", () => {
       pages: [item("about", "published", [complete("en")])],
       projects: [],
       team: [],
-      publications: [],
       documents: []
     });
 
@@ -69,7 +68,6 @@ describe("buildCoverageReport", () => {
       ],
       projects: [],
       team: [],
-      publications: [],
       documents: []
     });
 
@@ -96,7 +94,6 @@ describe("buildCoverageReport", () => {
         item("live", "published", [complete("en")])
       ],
       team: [],
-      publications: [],
       documents: []
     });
 
@@ -114,7 +111,6 @@ describe("buildCoverageReport", () => {
       ],
       projects: [],
       team: [],
-      publications: [],
       documents: []
     });
 
@@ -128,7 +124,6 @@ describe("buildCoverageReport", () => {
       team: [
         item("member", "published", [complete("en"), complete("uk", true)])
       ],
-      publications: [],
       documents: []
     });
 

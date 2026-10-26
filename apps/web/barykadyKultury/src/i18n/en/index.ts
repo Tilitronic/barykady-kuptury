@@ -36,7 +36,7 @@ const en = {
     triggerTooltip: "Search",
     dialogTitle: "Site search",
     inputLabel: "Search",
-    placeholder: "Search pages, projects, publications…",
+    placeholder: "Search pages, projects, documents…",
     close: "Close search",
     hint: "Type at least two characters. Navigation results appear instantly.",
     navSection: "Navigation",
@@ -53,7 +53,6 @@ const en = {
       all: "All",
       pages: "Pages",
       projects: "Projects",
-      publications: "Publications",
       documents: "Documents",
       team: "Team",
       events: "Events"
@@ -65,7 +64,6 @@ const en = {
     contentKinds: {
       page: "Page",
       project: "Project",
-      publication: "Publication",
       document: "Document",
       team: "Team member",
       event: "Event"
@@ -87,10 +85,6 @@ const en = {
       projects: {
         title: "Projects",
         description: "All projects, featured first"
-      },
-      publications: {
-        title: "Publications",
-        description: "Reports and materials by year"
       },
       events: {
         title: "Events",
@@ -163,8 +157,7 @@ const en = {
       "home-explore": {
         title: "Explore",
         description: "Contact, support and further links"
-      },
-      year: { description: "Publications from {year}" }
+      }
     }
   },
   /** Unified long-form reader (T-040, D-27/D-32/D-34/D-36/D-38). */
@@ -236,8 +229,7 @@ const en = {
     about: "About us",
     support: "Support us",
     projects: "Projects",
-    events: "Events",
-    publications: "Publications"
+    events: "Events"
   },
   footer: {
     /** Screen-reader label for the footer navigation landmark. */
@@ -413,24 +405,6 @@ const en = {
     rangeTo: "to",
     /** SR-only prefix of the project link (visible text is the project title). */
     projectLabel: "Related project:"
-  },
-  publications: {
-    title: "Publications",
-    description: "Publications by Barykady Kultury.",
-    /** Listing state when no publication is published yet (T-020). */
-    empty: "No publications are available yet.",
-    /** T-039: year grouping fallback for rows without `publication_date`. */
-    undated: "Undated",
-    detail: {
-      back: "Back to publications",
-      filesHeading: "Available files"
-    },
-    /** Card availability indicator: files win over the external URL. */
-    availability: {
-      download: "Download",
-      online: "Online"
-    },
-    external: "Open online"
   },
   projects: {
     title: "Projects",
@@ -637,117 +611,6 @@ const en = {
       progressLabel: "Upload progress"
     },
     /**
-     * T-029 — publication management. URL xor file versions, per-locale
-     * metadata and one file version per language.
-     */
-    publications: {
-      title: "Publications",
-      description: "Manage the organization's publications and file versions.",
-      heading: "Publications",
-      intro:
-        "Create and edit publications, attach one file version per language or an external URL, then publish.",
-      newPublication: "New publication",
-      empty: "No publications yet.",
-      listFailed: "Publications could not be loaded.",
-      retry: "Try again",
-      updatedLabel: "Updated",
-      statuses: {
-        draft: "Draft",
-        published: "Published",
-        archived: "Archived"
-      },
-      completeness: {
-        label: "Translation completeness",
-        complete: "Complete",
-        notStarted: "Not started",
-        missing: "Missing: {fields}"
-      },
-      fields: {
-        slug: "URL slug",
-        slugHint:
-          "Shared by every language; lowercase letters, numbers and hyphens.",
-        status: "Status",
-        language: "Publication language",
-        languageNone: "Not specified",
-        publicationDate: "Publication date",
-        externalUrl: "External URL",
-        externalUrlHint:
-          "Use an external link OR file versions, never both. Leave blank when uploading files.",
-        sortOrder: "Sort order",
-        files: "File versions",
-        filesHint:
-          "One file per language. PDF or DOCX. Replacing a file removes the old stored version.",
-        label: "Version label",
-        labelHint: "Optional, for example “Full report (PDF)”.",
-        chooseFile: "Choose a file",
-        fileSelected: "Selected: {name}",
-        currentFile: "Stored file: {name}",
-        removeFile: "Remove this version",
-        noFile: "No file for this language.",
-        existing: "Stored"
-      },
-      tabs: {
-        label: "Language versions",
-        en: "English",
-        pl: "Polish",
-        uk: "Ukrainian"
-      },
-      translation: {
-        title: "Title",
-        abstract: "Abstract",
-        authors: "Authors or organization"
-      },
-      actions: {
-        save: "Save",
-        saving: "Saving…",
-        publish: "Publish",
-        publishing: "Publishing…",
-        unpublish: "Unpublish",
-        unpublishing: "Unpublishing…",
-        delete: "Delete",
-        deleting: "Deleting…",
-        cancel: "Cancel",
-        back: "Back to publications",
-        edit: "Edit"
-      },
-      messages: {
-        draftSaved: "Draft saved.",
-        published: "Published. The publication is now public.",
-        unpublished: "Unpublished. The publication is no longer public.",
-        deleted: "Publication deleted."
-      },
-      errors: {
-        slugRequired: "Enter a URL slug.",
-        slugFormat:
-          "Use lowercase letters, numbers and hyphens, for example annual-report.",
-        slugDuplicate: "This URL slug is already used by another publication.",
-        dateInvalid: "Enter a valid publication date.",
-        externalUrlInvalid: "Enter a valid http(s) external URL.",
-        actionBoth: "Use either an external URL or file versions — not both.",
-        actionMissing:
-          "Add an external URL or at least one file version before publishing.",
-        translationTitleRequired:
-          "Enter a title before adding an abstract or authors.",
-        publishFallbackIncomplete: "Add an English title before publishing.",
-        saveFailed: "The publication could not be saved. Try again.",
-        loadFailed: "The publication could not be loaded.",
-        unavailable: "The content service is not configured.",
-        uploadFailed: "The file could not be uploaded.",
-        invalidUpload: "The selected file is not allowed.",
-        activeContent: "SVG, HTML and JavaScript uploads are not permitted.",
-        unsupportedFile: "Choose a PDF or DOCX file.",
-        fileTooLarge: "The file is larger than the 50 MB limit.",
-        deleteFailed: "The publication could not be deleted. Try again.",
-        notFound: "Publication not found."
-      },
-      deleteDialog: {
-        title: "Delete this publication?",
-        message:
-          "This permanently deletes the publication, its translations and its file references. Stored files are removed best-effort. This cannot be undone.",
-        confirm: "Delete publication"
-      }
-    },
-    /**
      * T-029 — organization documents. File upload, type/date/language, sort
      * order and a per-document publish toggle.
      */
@@ -884,7 +747,7 @@ const en = {
       welcome: "Signed in as {email}.",
       placeholderHeading: "What will appear here",
       placeholder:
-        "Page, team, publication and event management tools are on the way — each will appear here as it is ready."
+        "Page, team and event management tools are on the way — each will appear here as it is ready."
     },
     denied: {
       title: "Not authorized",
@@ -897,7 +760,7 @@ const en = {
     import: {
       title: "Import content",
       description:
-        "Import a document or publication language version from Google Docs in the shared NGO Drive folder.",
+        "Import a document language version from Google Docs in the shared NGO Drive folder.",
       heading: "Import content",
       intro:
         "Connect your Google account, open a Google Doc from the shared NGO Drive folder, review the safe preview and metadata, then publish. The public site renders the stored copy, never an iframe.",
@@ -909,7 +772,6 @@ const en = {
       fields: {
         kind: "Content type",
         document: "Document",
-        publication: "Publication",
         locale: "Language",
         title: "Title",
         titleHint: "Required for every language version.",
@@ -1249,7 +1111,6 @@ const en = {
         pages: "Pages",
         projects: "Projects",
         team: "Team",
-        publications: "Publications",
         documents: "Documents"
       },
       states: {
@@ -1286,8 +1147,7 @@ const en = {
         team: "Team",
         documents: "Documents",
         projects: "Projects",
-        events: "Events",
-        publications: "Publications"
+        events: "Events"
       },
       sections: {
         localized: "Localized details",
@@ -1329,7 +1189,6 @@ const en = {
       label: "Your access",
       pages: "Pages",
       projects: "Projects",
-      publications: "Publications",
       documents: "Documents",
       team: "Team",
       events: "Events",

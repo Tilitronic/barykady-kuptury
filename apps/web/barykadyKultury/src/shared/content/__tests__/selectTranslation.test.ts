@@ -4,7 +4,7 @@ import { selectTranslation } from "@/shared/content/selectTranslation";
 
 /**
  * Spec axis: docs/architecture.md §4 ("Only complete translations intended for
- * publication should be presented as localized content") and
+ * being published should be presented as localized content") and
  * docs/tickets/T-015-typed-data-access.md — only complete, published
  * translations are considered; the fallback is English-only and disableable per
  * call site.

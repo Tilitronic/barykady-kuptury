@@ -62,10 +62,10 @@ describe("capability scopes — D-42 client mirror", () => {
     expect(
       parseAdminScopes(
         userWith({
-          scopes: ["publications:write", "importer", "publications:write"]
+          scopes: ["documents:write", "importer", "documents:write"]
         })
       )
-    ).toEqual(["publications:write", "importer"]);
+    ).toEqual(["documents:write", "importer"]);
   });
 
   it("fails closed for a missing, non-array or empty scopes value", () => {
@@ -115,8 +115,8 @@ describe("capability scopes — D-42 client mirror", () => {
   });
 
   it("grants only the exact requested capability", () => {
-    const editor = userWith({ scopes: ["publications:write"] });
-    expect(hasCapability(editor, "publications:write")).toBe(true);
+    const editor = userWith({ scopes: ["documents:write"] });
+    expect(hasCapability(editor, "documents:write")).toBe(true);
     expect(hasCapability(editor, "projects:write")).toBe(false);
     expect(hasCapability(editor, "importer")).toBe(false);
   });
@@ -150,7 +150,7 @@ describe("deriveAuthStatus — the four explicit session states", () => {
   });
 
   it("maps a scoped editor to admin-area access, not a second denial state", () => {
-    expect(deriveAuthStatus(userWith({ scopes: ["publications:write"] }))).toBe(
+    expect(deriveAuthStatus(userWith({ scopes: ["documents:write"] }))).toBe(
       "admin"
     );
   });

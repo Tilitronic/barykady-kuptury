@@ -179,7 +179,7 @@ const route = useRoute();
 
 const SKELETON_CARDS = 3;
 
-// Route-param locale, exactly like the publications/projects pages: the URL
+// Route-param locale, exactly like the projects page: the URL
 // owns the locale, the i18n instance is kept in sync by the boot guard.
 const currentLocale = computed<Locale>(() => {
   const { locale } = route.params as { locale?: unknown };
@@ -300,7 +300,7 @@ function projectPath(event: EventView): string | null {
 }
 
 /**
- * Same fluid rule as the projects/publications grids (D4: one rhythm across
+ * Same fluid rule as the projects grid (D4: one rhythm across
  * the sibling listing pages, no media-query ladder): one column on a 320 px
  * phone, auto-fill columns from `20rem` up.
  */

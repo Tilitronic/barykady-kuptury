@@ -24,10 +24,10 @@ const ROOT = {
   app_metadata: { role: "admin" }
 } as unknown as User;
 
-const PUBLICATIONS_EDITOR = {
+const DOCUMENTS_EDITOR = {
   id: "55555555-5555-4555-8555-555555555555",
-  email: "publications@demo.local",
-  app_metadata: { role: "editor", scopes: ["publications:write"] }
+  email: "documents@demo.local",
+  app_metadata: { role: "editor", scopes: ["documents:write"] }
 } as unknown as User;
 
 function fakeAuth(user: User): AuthApi {
@@ -66,8 +66,7 @@ describe("AdminSettingsPage tab rights", () => {
       "team",
       "documents",
       "projects",
-      "events",
-      "publications"
+      "events"
     ]) {
       expect(
         wrapper.find(`[data-testid="settings-tab-${id}"]`).exists(),
@@ -77,19 +76,12 @@ describe("AdminSettingsPage tab rights", () => {
   });
 
   it("shows only the granted tab to a scoped editor", async () => {
-    const wrapper = await mountPage(PUBLICATIONS_EDITOR, "?tab=publications");
+    const wrapper = await mountPage(DOCUMENTS_EDITOR, "?tab=documents");
 
     expect(
-      wrapper.find('[data-testid="settings-tab-publications"]').exists()
+      wrapper.find('[data-testid="settings-tab-documents"]').exists()
     ).toBe(true);
-    for (const id of [
-      "general",
-      "contacts",
-      "team",
-      "documents",
-      "projects",
-      "events"
-    ]) {
+    for (const id of ["general", "contacts", "team", "projects", "events"]) {
       expect(
         wrapper.find(`[data-testid="settings-tab-${id}"]`).exists(),
         id
@@ -98,22 +90,22 @@ describe("AdminSettingsPage tab rights", () => {
   });
 
   it("denies a direct URL to an ungranted tab without mounting its editor", async () => {
-    const wrapper = await mountPage(PUBLICATIONS_EDITOR, "?tab=documents");
+    const wrapper = await mountPage(DOCUMENTS_EDITOR, "?tab=projects");
 
     const denied = wrapper.get('[data-testid="settings-tab-denied"]');
     expect(denied.attributes("role")).toBe("alert");
-    expect(denied.text()).toContain("Documents");
+    expect(denied.text()).toContain("Projects");
     expect(
-      wrapper.find('[data-testid="settings-host-documents"]').exists()
+      wrapper.find('[data-testid="settings-host-projects"]').exists()
     ).toBe(false);
     expect(
       wrapper.get('[data-testid="settings-denied-suggestion"]').text()
-    ).toBe("Open Publications");
+    ).toBe("Open Documents");
   });
 
   it("renders the General settings form for a settings:write editor", async () => {
     const settingsEditor = {
-      ...PUBLICATIONS_EDITOR,
+      ...DOCUMENTS_EDITOR,
       app_metadata: { role: "editor", scopes: ["settings:write"] }
     } as unknown as User;
 
@@ -126,7 +118,7 @@ describe("AdminSettingsPage tab rights", () => {
       true
     );
     expect(
-      wrapper.find('[data-testid="settings-tab-publications"]').exists()
+      wrapper.find('[data-testid="settings-tab-documents"]').exists()
     ).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import type { Database } from "@/types/database.types";
  * The rule-of-three trigger the T-019 review documented: `team/portrait.ts`
  * and `projects/cover.ts` were two near-identical copies, so URL building
  * lives here while each feature keeps a thin wrapper that owns its bucket
- * (and, for publications, the `?download=` policy). Buckets are the two
+ * (and the `?download=` policy). Buckets are the two
  * public-read buckets created by T-014
  * (`supabase/migrations/20261018140000_storage_policies.sql`); the type keeps
  * call sites from inventing a third. A missing client or path yields `null`

@@ -23,7 +23,7 @@ export type { LocaleCompleteness };
  *     hold localized text, and only complete translations are presented.
  *   - docs/tickets/DECISIONS.md D-24 + T-038: ONE canonical slug per project,
  *     shared by all locales, editorial and stable — never derived from a title.
- *   - docs/tickets/T-027-admin-projects.md: publication requires a fallback
+ *   - docs/tickets/T-027-admin-projects.md: publishing requires a fallback
  *     (English) title + summary; drafts may be incomplete.
  *
  * Keeping the rules here (instead of in the page) means the same matrix is

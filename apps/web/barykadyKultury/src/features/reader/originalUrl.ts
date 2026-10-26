@@ -6,9 +6,6 @@
  * 60-second signed URL. The client therefore only ever builds a stable,
  * credential-free link — no storage path, no token, no service key.
  */
-export function contentOriginalUrl(
-  kind: "document" | "publication",
-  slug: string
-): string {
+export function contentOriginalUrl(kind: "document", slug: string): string {
   return `/.netlify/functions/content-original?kind=${kind}&slug=${encodeURIComponent(slug)}`;
 }

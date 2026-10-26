@@ -50,12 +50,6 @@ test.describe("external service mocks", () => {
       const response = await fetch("/rest/v1/projects");
       return response.json();
     });
-    const publications = await page.evaluate(async () => {
-      const response = await fetch("/rest/v1/publications");
-      return response.json();
-    });
-
     expect(projects).toEqual([{ slug: "fixture-project" }]);
-    expect(publications).toEqual([]);
   });
 });

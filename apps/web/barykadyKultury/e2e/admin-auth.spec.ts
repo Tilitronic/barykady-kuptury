@@ -5,10 +5,10 @@ import { checkA11y } from "./support/a11y";
 import {
   ADMIN_AUTH_USER,
   VIEWER_AUTH_USER,
-  mockSupabaseAuth
+  mockSupabaseAuth,
+  readSupabaseAccessToken
 } from "./support/mocks";
 import { createProjectStore, mockProjectApi } from "./support/project-store";
-import { readSupabaseAccessToken } from "./support/publication-store";
 
 /**
  * T-026 — admin auth journeys (ticket TDD plan step 3).

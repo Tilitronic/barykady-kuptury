@@ -26,7 +26,7 @@ const uk: MessageSchema = {
     triggerTooltip: "Пошук",
     dialogTitle: "Пошук по сайту",
     inputLabel: "Пошук",
-    placeholder: "Шукайте сторінки, проєкти, публікації…",
+    placeholder: "Шукайте сторінки, проєкти, документи…",
     close: "Закрити пошук",
     hint: "Введіть принаймні два символи. Результати навігації з’являються миттєво.",
     navSection: "Навігація",
@@ -42,7 +42,6 @@ const uk: MessageSchema = {
       all: "Усі",
       pages: "Сторінки",
       projects: "Проєкти",
-      publications: "Публікації",
       documents: "Документи",
       team: "Команда",
       events: "Події"
@@ -54,7 +53,6 @@ const uk: MessageSchema = {
     contentKinds: {
       page: "Сторінка",
       project: "Проєкт",
-      publication: "Публікація",
       document: "Документ",
       team: "Учасник команди",
       event: "Подія"
@@ -72,10 +70,6 @@ const uk: MessageSchema = {
       projects: {
         title: "Проєкти",
         description: "Усі проєкти, спочатку вибрані"
-      },
-      publications: {
-        title: "Публікації",
-        description: "Звіти та матеріали за роками"
       },
       events: { title: "Події", description: "Майбутні події та календар" },
       support: {
@@ -142,8 +136,7 @@ const uk: MessageSchema = {
       "home-explore": {
         title: "Досліджуйте",
         description: "Контакти, підтримка та інші посилання"
-      },
-      year: { description: "Публікації за {year} рік" }
+      }
     }
   },
   /** Єдиний читач довгих текстів (T-040). */
@@ -206,8 +199,7 @@ const uk: MessageSchema = {
     about: "Про нас",
     support: "Підтримайте нас",
     projects: "Проєкти",
-    events: "Події",
-    publications: "Публікації"
+    events: "Події"
   },
   footer: {
     nav: "Навігація підвалу",
@@ -328,21 +320,6 @@ const uk: MessageSchema = {
     registerFor: "на подію {title}",
     rangeTo: "до",
     projectLabel: "Пов'язаний проєкт:"
-  },
-  publications: {
-    title: "Публікації",
-    description: "Публікації Barykady Kultury.",
-    empty: "Наразі немає доступних публікацій.",
-    undated: "Без дати",
-    detail: {
-      back: "Назад до публікацій",
-      filesHeading: "Доступні файли"
-    },
-    availability: {
-      download: "Завантаження",
-      online: "Онлайн"
-    },
-    external: "Відкрити онлайн"
   },
   projects: {
     title: "Проєкти",
@@ -525,115 +502,6 @@ const uk: MessageSchema = {
       persisting: "Збереження…",
       progressLabel: "Поступ завантаження"
     },
-    publications: {
-      title: "Публікації",
-      description: "Керуйте публікаціями організації та версіями файлів.",
-      heading: "Публікації",
-      intro:
-        "Створюйте й редагуйте публікації, додавайте одну версію файлу на мову або зовнішнє посилання, потім опублікуйте.",
-      newPublication: "Нова публікація",
-      empty: "Публікацій ще немає.",
-      listFailed: "Не вдалося завантажити публікації.",
-      retry: "Спробувати ще раз",
-      updatedLabel: "Оновлено",
-      statuses: {
-        draft: "Чернетка",
-        published: "Опублікована",
-        archived: "Архівована"
-      },
-      completeness: {
-        label: "Повнота перекладів",
-        complete: "Повна",
-        notStarted: "Не розпочата",
-        missing: "Бракує: {fields}"
-      },
-      fields: {
-        slug: "URL-адреса (slug)",
-        slugHint: "Спільна для всіх мов; малі літери, цифри й дефіси.",
-        status: "Статус",
-        language: "Мова публікації",
-        languageNone: "Не вказано",
-        publicationDate: "Дата публікації",
-        externalUrl: "Зовнішнє посилання",
-        externalUrlHint:
-          "Використовуйте зовнішнє посилання АБО версії файлів, ніколи обидва. Залиште порожнім під час завантаження файлів.",
-        sortOrder: "Порядок",
-        files: "Версії файлів",
-        filesHint:
-          "Один файл на мову. PDF або DOCX. Заміна файлу видаляє стару збережену версію.",
-        label: "Позначка версії",
-        labelHint: "Необов'язково, наприклад «Повний звіт (PDF)».",
-        chooseFile: "Вибрати файл",
-        fileSelected: "Вибрано: {name}",
-        currentFile: "Збережений файл: {name}",
-        removeFile: "Видалити цю версію",
-        noFile: "Немає файлу для цієї мови.",
-        existing: "Збережено"
-      },
-      tabs: {
-        label: "Мовні версії",
-        en: "Англійська",
-        pl: "Польська",
-        uk: "Українська"
-      },
-      translation: {
-        title: "Заголовок",
-        abstract: "Анотація",
-        authors: "Автори або організація"
-      },
-      actions: {
-        save: "Зберегти",
-        saving: "Збереження…",
-        publish: "Опублікувати",
-        publishing: "Публікація…",
-        unpublish: "Зняти з публікації",
-        unpublishing: "Зняття з публікації…",
-        delete: "Видалити",
-        deleting: "Видалення…",
-        cancel: "Скасувати",
-        back: "Назад до публікацій",
-        edit: "Редагувати"
-      },
-      messages: {
-        draftSaved: "Чернетку збережено.",
-        published: "Опубліковано. Публікація тепер загальнодоступна.",
-        unpublished:
-          "Знято з публікації. Публікація більше не загальнодоступна.",
-        deleted: "Публікацію видалено."
-      },
-      errors: {
-        slugRequired: "Введіть URL-адресу (slug).",
-        slugFormat:
-          "Використовуйте малі літери, цифри й дефіси, наприклад richnyi-zvit.",
-        slugDuplicate: "Ця URL-адреса вже використовується іншою публікацією.",
-        dateInvalid: "Введіть правильну дату публікації.",
-        externalUrlInvalid: "Введіть правильну http(s)-адресу.",
-        actionBoth:
-          "Використовуйте або зовнішнє посилання, або версії файлів — не обидва.",
-        actionMissing:
-          "Додайте зовнішнє посилання або хоча б одну версію файлу перед публікацією.",
-        translationTitleRequired:
-          "Введіть заголовок перед додаванням анотації чи авторів.",
-        publishFallbackIncomplete:
-          "Додайте англійський заголовок перед публікацією.",
-        saveFailed: "Не вдалося зберегти публікацію. Спробуйте ще раз.",
-        loadFailed: "Не вдалося завантажити публікацію.",
-        unavailable: "Сервіс контенту не налаштований.",
-        uploadFailed: "Не вдалося завантажити файл.",
-        invalidUpload: "Вибраний файл не дозволено.",
-        activeContent: "Завантаження SVG, HTML і JavaScript заборонено.",
-        unsupportedFile: "Виберіть файл PDF або DOCX.",
-        fileTooLarge: "Файл перевищує ліміт 50 МБ.",
-        deleteFailed: "Не вдалося видалити публікацію. Спробуйте ще раз.",
-        notFound: "Публікацію не знайдено."
-      },
-      deleteDialog: {
-        title: "Видалити цю публікацію?",
-        message:
-          "Це назавжди видалить публікацію, її переклади та посилання на файли. Збережені файли видаляються за можливості. Цю дію не можна скасувати.",
-        confirm: "Видалити публікацію"
-      }
-    },
     documents: {
       title: "Документи",
       description: "Керуйте документами організації для завантаження.",
@@ -763,7 +631,7 @@ const uk: MessageSchema = {
       welcome: "Ви увійшли як {email}.",
       placeholderHeading: "Що тут з’явиться",
       placeholder:
-        "Інструменти керування вмістом — сторінками, командою, публікаціями та подіями — з’являться тут, коли будуть готові."
+        "Інструменти керування вмістом — сторінками, командою та подіями — з’являться тут, коли будуть готові."
     },
     denied: {
       title: "Немає авторизації",
@@ -776,7 +644,7 @@ const uk: MessageSchema = {
     import: {
       title: "Імпорт вмісту",
       description:
-        "Імпортуйте мовну версію документа або публікації з Google Docs у спільній папці НГО на Google Диску.",
+        "Імпортуйте мовну версію документа з Google Docs у спільній папці НГО на Google Диску.",
       heading: "Імпорт вмісту",
       intro:
         "Підключіть свій обліковий запис Google, відкрийте документ Google зі спільної папки НГО на Google Диску, перегляньте безпечний попередній перегляд і метадані, а потім опублікуйте. Публічний сайт показує збережену копію, ніколи не iframe.",
@@ -788,7 +656,6 @@ const uk: MessageSchema = {
       fields: {
         kind: "Тип вмісту",
         document: "Документ",
-        publication: "Публікація",
         locale: "Мова",
         title: "Заголовок",
         titleHint: "Обов’язковий для кожної мовної версії.",
@@ -1126,7 +993,6 @@ const uk: MessageSchema = {
         pages: "Сторінки",
         projects: "Проєкти",
         team: "Команда",
-        publications: "Публікації",
         documents: "Документи"
       },
       states: {
@@ -1164,8 +1030,7 @@ const uk: MessageSchema = {
         team: "Команда",
         documents: "Документи",
         projects: "Проєкти",
-        events: "Події",
-        publications: "Публікації"
+        events: "Події"
       },
       sections: {
         localized: "Дані за мовами",
@@ -1208,7 +1073,6 @@ const uk: MessageSchema = {
       label: "Ваші права доступу",
       pages: "Сторінки",
       projects: "Проєкти",
-      publications: "Публікації",
       documents: "Документи",
       team: "Команда",
       events: "Події",

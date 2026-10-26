@@ -25,7 +25,6 @@ export const COVERAGE_ENTITY_KEYS = [
   "pages",
   "projects",
   "team",
-  "publications",
   "documents"
 ] as const;
 

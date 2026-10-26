@@ -25,7 +25,6 @@ const TITLE_CASES: TitleCase[] = [
   { path: "/en/support", title: "Support us" },
   { path: "/en/projects", title: "Projects" },
   { path: "/en/events", title: "Events" },
-  { path: "/en/publications", title: "Publications" },
   // Non-English locale — proves the title is localized, not an English literal.
   { path: "/pl/contact", title: "Kontakt" },
   { path: "/pl/about", title: "O nas" },
@@ -33,7 +32,6 @@ const TITLE_CASES: TitleCase[] = [
   { path: "/pl/about/documents", title: "O nas" },
   { path: "/pl/support", title: "Wesprzyj nas" },
   { path: "/pl/events", title: "Wydarzenia" },
-  { path: "/pl/publications", title: "Publikacje" },
   { path: "/uk/contact", title: "Контакти" }
 ];
 

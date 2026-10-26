@@ -172,7 +172,7 @@ export async function fetchAdminTeamMember(
 }
 
 export interface SaveTeamMemberOptions {
-  /** Preserves the original publication time on a later content edit. */
+  /** Preserves the original published time on a later content edit. */
   readonly existingPublishedAt?: string | null;
 }
 

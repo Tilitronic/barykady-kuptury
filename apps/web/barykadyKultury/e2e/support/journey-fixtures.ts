@@ -12,7 +12,7 @@ import { signInWithoutMocks } from "./journey-helpers";
  *
  * The existing suites keep their fixtures local because each one documents a
  * single ticket's edge cases. The T-032 matrix needs the SAME published,
- * draft, featured and publication rows in several variants (360×640,
+ * draft, featured and published rows in several variants (360×640,
  * keyboard-only, axe), so the fixtures live here once. Every value is
  * clearly fictional and no row points at a live service
  * (docs/TESTING.md §2, §6).
@@ -29,8 +29,6 @@ export const DRAFT_TITLE = "Draft Title Must Not Leak";
 export const FIRST_FEATURED = "First Featured Project (Fictional)";
 export const SECOND_FEATURED = "Second Featured Project (Fictional)";
 export const NOT_FEATURED = "Not Featured Project";
-export const PUBLICATION_TITLE = "Sample Publication (Fictional)";
-export const PUBLICATION_SLUG = "sample-publication";
 
 export const THIRD_EVENT: CalendarEvent = {
   id: "fixture-event-third",
@@ -337,38 +335,6 @@ export const ADMIN_EVENT_PROJECTS = [
         title: "Draft Project Must Not Leak",
         summary: "Summary",
         body: "Body"
-      }
-    ]
-  }
-];
-
-/** One published publication with a public PDF (download + detail axe). */
-export const PUBLICATIONS_FIXTURE = [
-  {
-    id: "00000000-0000-4000-8000-000000000401",
-    slug: PUBLICATION_SLUG,
-    status: "published",
-    language: "en",
-    publication_date: "2026-02-01",
-    external_url: null,
-    sort_order: 1,
-    published_at: "2026-02-01T09:00:00Z",
-    updated_at: "2026-02-01T09:00:00Z",
-    publication_translations: [
-      {
-        locale: "en",
-        title: PUBLICATION_TITLE,
-        abstract: "A fictional abstract for local fixtures (EN).",
-        authors: "Sample Author (Fictional)"
-      }
-    ],
-    publication_files: [
-      {
-        locale: "en",
-        label: "Sample PDF (English, fictional)",
-        storage_path: "fixtures/publications/sample-publication-en.pdf",
-        mime_type: "application/pdf",
-        file_size_bytes: 12345
       }
     ]
   }

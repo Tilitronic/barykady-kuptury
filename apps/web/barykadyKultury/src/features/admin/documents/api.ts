@@ -183,7 +183,7 @@ type DocumentSlugCheck =
   | { readonly ok: true; readonly available: boolean }
   | AdminDocumentFailure;
 
-/** Internal pre-check that preserves a query failure (see publications). */
+/** Internal pre-check that preserves a query failure. */
 async function checkDocumentSlug(
   supabase: SupabaseClient<Database> | null,
   slug: string,

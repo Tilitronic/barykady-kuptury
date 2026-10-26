@@ -89,11 +89,11 @@ describe("AppHeader mobile navigation", () => {
     expect(trigger.attributes("aria-expanded")).toBe("false");
   });
 
-  it("renders all six nav destinations", async () => {
+  it("renders all five nav destinations", async () => {
     const { wrapper } = await mountHeader();
 
     const links = wrapper.findAll("[data-testid='main-nav'] a");
-    expect(links.length).toBeGreaterThanOrEqual(6);
+    expect(links.length).toBeGreaterThanOrEqual(5);
   });
 
   it("sets aria-current=page on the active route link", async () => {

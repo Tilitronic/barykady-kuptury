@@ -21,7 +21,6 @@ const ALL: readonly AdminScope[] = [
   "settings:write",
   "pages:write",
   "projects:write",
-  "publications:write",
   "documents:write",
   "team:write",
   "events:write",
@@ -30,15 +29,14 @@ const ALL: readonly AdminScope[] = [
 ];
 
 describe("SETTINGS_TABS", () => {
-  it("declares the seven ticket tabs in presentation order", () => {
+  it("declares the six ticket tabs in presentation order", () => {
     expect(SETTINGS_TABS.map(tab => tab.id)).toEqual([
       "general",
       "contacts",
       "team",
       "documents",
       "projects",
-      "events",
-      "publications"
+      "events"
     ]);
   });
 
@@ -51,8 +49,7 @@ describe("SETTINGS_TABS", () => {
       team: "team:write",
       documents: "documents:write",
       projects: "projects:write",
-      events: "events:write",
-      publications: "publications:write"
+      events: "events:write"
     });
   });
 });

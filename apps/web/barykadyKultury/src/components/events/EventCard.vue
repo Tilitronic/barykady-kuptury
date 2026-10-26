@@ -60,7 +60,7 @@
 
     <!--
       D7: a fallback project title is English text standing in for the
-      reader's locale — the same marking PublicationCard applies, so a
+      reader's locale — the same fallback marking applies, so a
       /uk/events page never shows an unmarked English project name.
     -->
     <p

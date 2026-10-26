@@ -18,8 +18,7 @@ export type SettingsTabId =
   | "team"
   | "documents"
   | "projects"
-  | "events"
-  | "publications";
+  | "events";
 
 export interface SettingsTabDefinition {
   readonly id: SettingsTabId;
@@ -33,7 +32,7 @@ export interface SettingsTabDefinition {
 }
 
 /**
- * The seven ticket tabs in presentation order. Entity tabs host the shipped
+ * The six ticket tabs in presentation order. Entity tabs host the shipped
  * page components unchanged (T-027…T-031); only the chrome is new.
  */
 export const SETTINGS_TABS: readonly SettingsTabDefinition[] = [
@@ -78,13 +77,6 @@ export const SETTINGS_TABS: readonly SettingsTabDefinition[] = [
     scope: "events:write",
     kind: "entity",
     testId: "settings-tab-events"
-  },
-  {
-    id: "publications",
-    labelKey: "admin.settings.tabs.publications",
-    scope: "publications:write",
-    kind: "entity",
-    testId: "settings-tab-publications"
   }
 ];
 

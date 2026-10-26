@@ -8,8 +8,7 @@ import {
   ADMIN_AUTH_USER,
   mockCalendarEvents,
   mockSupabaseAuth,
-  mockSupabaseRest,
-  mockSupabaseStorage
+  mockSupabaseRest
 } from "./support/mocks";
 import {
   ABOUT_PAGE_FIXTURE,
@@ -18,7 +17,6 @@ import {
   HOME_PAGE_FIXTURE,
   MOBILE_VIEWPORT,
   PROJECTS_FIXTURE,
-  PUBLICATIONS_FIXTURE,
   signInAsAdmin
 } from "./support/journey-fixtures";
 import { createProjectStore, mockProjectApi } from "./support/project-store";
@@ -26,14 +24,14 @@ import { test } from "./support/network-guard";
 
 /**
  * T-033 — the complete axe surface matrix named by the ticket: home, About,
- * project detail, publication detail, events, contact, support, sign-in,
+ * project detail, events, contact, support, sign-in,
  * project form and mobile navigation — each scanned LIGHT and DARK through
  * `expectNoBlockingViolations` (critical AND serious), plus the structural
  * contract axe cannot check (one main, one h1, no heading skips) on every
  * public surface. docs/TESTING.md §4, docs/DESIGN_SYSTEM.md §6.
  *
  * T-032 (axe-journeys.spec.ts) opened the gate on five surfaces; this spec
- * closes the ten-surface matrix. Every dark finding raised here was fixed in
+ * closes the nine-surface matrix. Every dark finding raised here was fixed in
  * the same commit series — see docs/a11y-audit.md for the baseline table.
  */
 
@@ -81,14 +79,6 @@ const SURFACES = {
         name: "Sample Community Workshop (Fictional)"
       })
     ).toBeVisible();
-  },
-  publicationDetail: async (page: Page) => {
-    await mockSupabaseRest(page, {
-      responses: { publications: PUBLICATIONS_FIXTURE }
-    });
-    await mockSupabaseStorage(page);
-    await page.goto("/en/publications/sample-publication");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   },
   events: async (page: Page) => {
     await mockCalendarEvents(page, { events: HOME_EVENTS });
@@ -151,7 +141,6 @@ const PUBLIC_SURFACES = [
   "home",
   "about",
   "projectDetail",
-  "publicationDetail",
   "events",
   "support",
   "contact"

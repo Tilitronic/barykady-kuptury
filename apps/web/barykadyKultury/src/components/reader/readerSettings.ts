@@ -51,10 +51,7 @@ const STORAGE_PREFIX = "bk.reader";
  */
 export const LAST_USED_SETTINGS_KEY = `${STORAGE_PREFIX}.last`;
 
-export function readerSettingsKey(
-  kind: "document" | "publication",
-  slug: string
-): string {
+export function readerSettingsKey(kind: "document", slug: string): string {
   return `${STORAGE_PREFIX}.${kind}.${slug}`;
 }
 

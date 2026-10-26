@@ -177,41 +177,6 @@ const ASSETS_FIXTURE = [
   }
 ];
 
-const PUBLICATION_FIXTURE = [
-  {
-    id: "00000000-0000-4000-8000-000000000911",
-    slug: "e2e-report",
-    status: "published",
-    language: "en",
-    publication_date: "2026-03-01",
-    external_url: null,
-    sort_order: 1,
-    updated_at: "2026-03-01T09:00:00Z",
-    created_at: "2026-03-01T09:00:00Z",
-    source_provider: "manual",
-    source_path: null,
-    source_mime: null,
-    source_external_id: null,
-    source_synced_at: null,
-    allow_original_download: false,
-    publication_translations: [
-      {
-        locale: "en",
-        title: "Annual Cultural Report (E2E)",
-        abstract: "The year in review.",
-        authors: "Barykady Kultury",
-        body: "## Highlights\n\nTwelve open workshops ran this year.",
-        body_ast: null,
-        body_ast_version: null,
-        needs_review: false,
-        created_at: "2026-03-01T09:00:00Z",
-        updated_at: "2026-03-01T09:00:00Z"
-      }
-    ],
-    publication_files: []
-  }
-];
-
 // A deliberately long document proves the sticky TOC (rev-1 B2): enough
 // paragraphs that the article outgrows the viewport twice over.
 const LONG_AST = {
@@ -266,8 +231,7 @@ async function mockReaderData(page: Page): Promise<void> {
   await mockSupabaseRest(page, {
     responses: {
       organization_documents: [...DOCUMENT_FIXTURE, ...LONG_FIXTURE],
-      content_assets: ASSETS_FIXTURE,
-      publications: PUBLICATION_FIXTURE
+      content_assets: ASSETS_FIXTURE
     }
   });
 }
@@ -622,8 +586,7 @@ test.describe("unified reader", () => {
           { ...DOCUMENT_FIXTURE[0], allow_original_download: true },
           ...LONG_FIXTURE
         ],
-        content_assets: ASSETS_FIXTURE,
-        publications: PUBLICATION_FIXTURE
+        content_assets: ASSETS_FIXTURE
       }
     });
     await page.goto("/en/about/documents/e2e-regulations");
@@ -636,40 +599,6 @@ test.describe("unified reader", () => {
     await expect(link).toContainText("Download the original file.");
 
     await checkA11y(page);
-  });
-
-  test("publications with body data render through the reader", async ({
-    page
-  }) => {
-    await mockReaderData(page);
-    await page.goto("/en/publications/e2e-report");
-
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Annual Cultural Report (E2E)"
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Highlights" })
-    ).toBeVisible();
-    await expect(page.locator(".localized-rich-text")).toBeVisible();
-    // Metadata-only legacy body (plain text) → no TOC, documented.
-    await expect(page.getByTestId("reader-toc")).toHaveCount(0);
-    // Reading controls are present in the reader view.
-    await expect(page.getByTestId("reader-controls")).toBeVisible();
-
-    // Cascade fix: the legacy prose inherits the article's ONE measure —
-    // LocalizedRichText's private 65ch cap is released inside a reader.
-    await expect(page.locator("article .localized-rich-text")).toHaveCSS(
-      "max-width",
-      "none"
-    );
-    // rev-1 E: bibliographic identity from the D-38 detail read.
-    await expect(
-      page.locator("article").getByText("Barykady Kultury", { exact: true })
-    ).toBeVisible();
-    await expect(page.locator("article time")).toBeVisible();
   });
 
   test("the TOC sticks while a long document scrolls (B2)", async ({

@@ -14,7 +14,7 @@ import {
 /**
  * T-031 — translation-coverage data access.
  *
- * Five independent admin reads feed one report. The queries are deliberately
+ * Four independent admin reads feed one report. The queries are deliberately
  * separate (one per entity) rather than a database view: RLS already scopes
  * each table by its own capability, and reusing the existing SELECT policies
  * keeps coverage from becoming a second, weaker authorization path
@@ -49,11 +49,6 @@ interface TeamTranslationRow extends TranslationRow {
   readonly bio: string | null;
 }
 
-interface PublicationTranslationRow extends TranslationRow {
-  readonly slug: string;
-  readonly title: string;
-}
-
 interface DocumentTranslationRow extends TranslationRow {
   readonly slug: string;
   readonly title: string;
@@ -80,12 +75,6 @@ interface TeamCoverageRow {
   readonly team_member_translations: readonly TeamTranslationRow[];
 }
 
-interface PublicationCoverageRow {
-  readonly id: string;
-  readonly status: ProjectStatus;
-  readonly publication_translations: readonly PublicationTranslationRow[];
-}
-
 interface DocumentCoverageRow {
   readonly id: string;
   readonly status: ProjectStatus;
@@ -106,8 +95,6 @@ const PROJECT_SELECT =
   "id, slug, status, project_translations(locale, title, summary, body, needs_review)";
 const TEAM_SELECT =
   "id, name, status, team_member_translations(locale, role, bio, needs_review)";
-const PUBLICATION_SELECT =
-  "id, status, publication_translations(locale, slug, title, needs_review)";
 const DOCUMENT_SELECT =
   "id, status, organization_document_translations(locale, slug, title, needs_review)";
 
@@ -179,18 +166,6 @@ function teamItem(row: TeamCoverageRow): CoverageSourceItem {
   };
 }
 
-function publicationItem(row: PublicationCoverageRow): CoverageSourceItem {
-  return {
-    id: row.id,
-    label: preferredLabel(row.publication_translations, row.id),
-    status: row.status,
-    translations: row.publication_translations.map(translation =>
-      // Only the title is required; abstract/authors are optional (T-020).
-      toTranslation(translation, [nonBlank(translation.title)])
-    )
-  };
-}
-
 function documentItem(row: DocumentCoverageRow): CoverageSourceItem {
   return {
     id: row.id,
@@ -213,7 +188,7 @@ export async function fetchAdminCoverage(
 ): Promise<AdminCoverageResult> {
   if (!supabase) return { ok: false, code: "unavailable" };
 
-  const [pages, projects, team, publications, documents] = await Promise.all([
+  const [pages, projects, team, documents] = await Promise.all([
     supabase
       .from("site_pages")
       .select(PAGE_SELECT)
@@ -230,11 +205,6 @@ export async function fetchAdminCoverage(
       .order("sort_order", { ascending: true })
       .overrideTypes<TeamCoverageRow[], { merge: false }>(),
     supabase
-      .from("publications")
-      .select(PUBLICATION_SELECT)
-      .order("sort_order", { ascending: true })
-      .overrideTypes<PublicationCoverageRow[], { merge: false }>(),
-    supabase
       .from("organization_documents")
       .select(DOCUMENT_SELECT)
       .order("sort_order", { ascending: true })
@@ -242,11 +212,7 @@ export async function fetchAdminCoverage(
   ]);
 
   const firstError =
-    pages.error ??
-    projects.error ??
-    team.error ??
-    publications.error ??
-    documents.error;
+    pages.error ?? projects.error ?? team.error ?? documents.error;
 
   if (firstError) {
     return { ok: false, code: "failed", message: firstError.message };
@@ -256,7 +222,6 @@ export async function fetchAdminCoverage(
     pages: (pages.data ?? []).map(pageItem),
     projects: (projects.data ?? []).map(projectItem),
     team: (team.data ?? []).map(teamItem),
-    publications: (publications.data ?? []).map(publicationItem),
     documents: (documents.data ?? []).map(documentItem)
   };
 

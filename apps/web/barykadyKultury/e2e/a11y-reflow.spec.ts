@@ -87,17 +87,6 @@ test.describe("T-033 a11y reflow — 320 px width", () => {
     await expectNoHorizontalOverflow(page, "contact @320");
   });
 
-  test("publications list renders without horizontal scrolling", async ({
-    page
-  }) => {
-    await mockSupabaseRest(page, { responses: { publications: [] } });
-    await page.goto("/en/publications");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Publications" })
-    ).toBeVisible();
-    await expectNoHorizontalOverflow(page, "publications @320");
-  });
-
   test("projects list renders without horizontal scrolling", async ({
     page
   }) => {

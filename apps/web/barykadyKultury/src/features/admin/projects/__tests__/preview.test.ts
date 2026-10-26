@@ -11,7 +11,7 @@ import { mapProjectDetail } from "@/features/projects/api";
  * English fallback). A title-only heuristic previews content the public page
  * would 404 or fall back on, breaking the T-027 promise that the preview
  * "renders the public detail component" and docs/architecture.md §4 ("only
- * complete translations intended for publication should be presented").
+ * complete translations intended to be published should be presented").
  */
 
 function adminProject(overrides: Partial<AdminProject> = {}): AdminProject {

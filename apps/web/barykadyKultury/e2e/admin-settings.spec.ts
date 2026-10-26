@@ -257,8 +257,7 @@ test.describe("tabbed admin rights", () => {
       "contacts",
       "team",
       "documents",
-      "events",
-      "publications"
+      "events"
     ]) {
       await expect(page.getByTestId(`settings-tab-${denied}`)).toHaveCount(0);
     }
@@ -279,9 +278,6 @@ test.describe("tabbed admin rights", () => {
       responses: {
         projects: [],
         project_translations: [],
-        publications: [],
-        publication_translations: [],
-        publication_files: [],
         team_members: [],
         team_member_translations: [],
         organization_documents: [],
@@ -303,29 +299,10 @@ test.describe("tabbed admin rights", () => {
       standaloneProjects ?? ""
     );
 
-    // Publications likewise.
-    await page.goto("/en/admin/publications");
-    const standalonePublications = await page
-      .locator("h1")
-      .first()
-      .textContent();
-    await page.goto("/en/admin/settings?tab=publications");
-    await expect(page.getByTestId("settings-host-publications")).toBeVisible();
-    await expect(page.locator("h1").first()).toHaveText(
-      standalonePublications ?? ""
-    );
-
     // The shared submit shell declares each mode on the editor surfaces.
     await page.goto("/en/admin/projects/new");
     await expect(
       page.locator('[data-testid="admin-submit-shell"][data-mode="project"]')
-    ).toBeVisible();
-
-    await page.goto("/en/admin/publications/new");
-    await expect(
-      page.locator(
-        '[data-testid="admin-submit-shell"][data-mode="publication"]'
-      )
     ).toBeVisible();
 
     await page.goto("/en/admin/settings?tab=events");

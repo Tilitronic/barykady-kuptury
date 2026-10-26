@@ -1,6 +1,6 @@
 <template>
   <!--
-    LongFormReader — the one long-form surface for documents and publications
+    LongFormReader — the one long-form surface for documents
     (T-040, D-27/D-32/D-34/D-36/D-38).
 
     Layout: [TOC | article | controls] on wide viewports; a single column
@@ -149,7 +149,7 @@
           />
         </p>
 
-        <!-- Page-owned extras (publication files/meta) below the body. -->
+        <!-- Page-owned extras (document files/meta) below the body. -->
         <slot />
       </article>
 

@@ -56,8 +56,8 @@ export interface FakeSupabaseOptions {
   };
   /**
    * The `{data, error}` envelope every `rpc()` call resolves with (T-039:
-   * `search_published_content` and the publications-years query share this
-   * fake). Defaults to `{ data: [], error: null }`.
+   * `search_published_content` uses this fake). Defaults to
+   * `{ data: [], error: null }`.
    */
   readonly rpc?: {
     readonly data?: unknown;

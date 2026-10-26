@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/features/i18n/locales";
  *
  * docs/architecture.md §4: content roots carry shared lifecycle metadata and
  * their localized text lives in `<entity>_translations`; "only complete
- * translations intended for publication should be presented as localized
+ * translations intended to be published should be presented as localized
  * content". This module is the single place that decides which translation a
  * request resolves to:
  *
@@ -14,7 +14,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/features/i18n/locales";
  * 3. otherwise nothing — never a silent mix and never a pl↔uk substitution.
  *
  * This lives in `src/shared/` because every feature module (content, projects,
- * publications, team, documents) consumes the same rule; a per-feature copy
+ * team, documents) consumes the same rule; a per-feature copy
  * would let the fallback policy drift (architecture §4 requires one definition).
  * It is pure, so the precedence is unit-tested without a client.
  */
@@ -38,7 +38,7 @@ export interface SelectTranslationOptions<T extends LocaleTranslation> {
   /**
    * Field names that must be present and non-blank for a translation to count
    * as complete. The list is per content type (a page needs `title`/`body`, a
-   * publication needs `title`); it is the data-access layer's definition of the
+   * page needs `title`); it is the data-access layer's definition of the
    * same rule T-027 will enforce on publish.
    */
   readonly requiredFields?: readonly (keyof T)[];

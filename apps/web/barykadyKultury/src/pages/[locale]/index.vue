@@ -276,8 +276,7 @@ const featured = computed<readonly ProjectSummaryView[]>(() =>
 // Explore destinations come from the navigation model (no hard-coded route
 // list). m3: About is reachable from the header, and Projects/Events already
 // have their own homepage sections with view-all links — repeating them here
-// would dilute the section routes, so Explore carries Contact, Support and
-// Publications only.
+// would dilute the section routes, so Explore carries Contact and Support only.
 const exploreItems = computed(() =>
   mainNavItems.filter(
     item => !["about", "projects", "events"].includes(item.routeName)

@@ -39,15 +39,6 @@ const SEARCH_ROWS: SearchRpcRowFixture[] = [
     rank: 2
   },
   {
-    kind: "publication",
-    entity_id: "pub1",
-    title: "Annual Cultural Report",
-    excerpt: "The association's year in review.",
-    slug: "annual-report",
-    page_key: null,
-    rank: 2
-  },
-  {
     kind: "team",
     entity_id: "t1",
     title: "Anna Kowalska",
@@ -69,11 +60,7 @@ async function typeQuery(page: Page, text: string): Promise<void> {
 
 test.describe("site search", () => {
   test.beforeEach(async ({ page }) => {
-    // The publications table answers the header's years query (T-039 review:
-    // real years, never invented) as well as any list reads.
-    await mockSupabaseRest(page, {
-      responses: { publications: [{ publication_date: "2026-02-01" }] }
-    });
+    await mockSupabaseRest(page);
     await mockSearchRpc(page, { rows: SEARCH_ROWS });
     await mockCalendarEvents(page, { events: CALENDAR_EVENTS_FIXTURE });
   });
@@ -107,7 +94,7 @@ test.describe("site search", () => {
     await checkA11y(page);
   });
 
-  test("content results link to document, project, publication and team", async ({
+  test("content results link to document, project and team", async ({
     page
   }) => {
     await page.goto("/en");
@@ -115,7 +102,6 @@ test.describe("site search", () => {
     await typeQuery(page, "report");
 
     const content = page.getByTestId("search-section-content");
-    await expect(content.getByText("Annual Cultural Report")).toBeVisible();
     await expect(content.getByText("Document")).toBeVisible();
     await expect(content.getByText("Team member")).toBeVisible();
 
@@ -158,14 +144,6 @@ test.describe("site search", () => {
     const content = page.getByTestId("search-section-content");
     await expect(content.getByText("Sample Community Workshop")).toBeVisible();
     await expect(content.getByText("Annual Cultural Report")).toHaveCount(0);
-
-    // Publications page → Publications chip.
-    await page.goto("/en/publications");
-    await openSearch(page);
-    await expect(page.getByTestId("search-chip-publications")).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
 
     // Events page → Events chip: calendar rows only, no RPC kinds needed.
     await page.goto("/en/events");
@@ -319,22 +297,6 @@ test.describe("site search", () => {
     await expect(page.locator("section#explore h2")).toBeFocused();
   });
 
-  test("publication years from the data appear as navigation results", async ({
-    page
-  }) => {
-    // The years query hits the mocked publications table (2026 fixture rows).
-    await page.goto("/en");
-    await openSearch(page);
-    await typeQuery(page, "2026");
-
-    const yearRow = page
-      .getByTestId("search-section-navigation")
-      .getByRole("option", { name: /2026/ });
-    await expect(yearRow).toBeVisible();
-    await yearRow.click();
-    await expect(page).toHaveURL(/\/en\/publications#2026$/);
-  });
-
   // User-reported fix: the old absolute close button overlapped the input's
   // text at narrow widths. The field row is flex now — assert the bounding
   // boxes never intersect at 320 px and the button still closes the dialog.
@@ -389,9 +351,7 @@ test.describe("site search", () => {
  */
 test.describe("search trigger naming, tooltip and spacing", () => {
   test("keyboard focus reveals the tooltip", async ({ page }) => {
-    await mockSupabaseRest(page, {
-      responses: { publications: [{ publication_date: "2026-02-01" }] }
-    });
+    await mockSupabaseRest(page);
     await mockSearchRpc(page, { rows: [] });
     await mockCalendarEvents(page, { events: [] });
 
@@ -434,9 +394,7 @@ test.describe("search trigger naming, tooltip and spacing", () => {
   test("the trigger keeps clear space from the social icons (desktop + 320 px drawer)", async ({
     page
   }) => {
-    await mockSupabaseRest(page, {
-      responses: { publications: [{ publication_date: "2026-02-01" }] }
-    });
+    await mockSupabaseRest(page);
     await mockSearchRpc(page, { rows: [] });
     await mockCalendarEvents(page, { events: [] });
 

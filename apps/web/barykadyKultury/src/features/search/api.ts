@@ -23,7 +23,6 @@ import type { ContentSearchResult, ContentSourceKind } from "./types";
  * Route rules mirror the router and D-24 canonical slugs:
  *   page        → /{locale} (home page_key) or /{locale}/{page_key}
  *   project     → /{locale}/projects/{slug}
- *   publication → /{locale}/publications/{slug}
  *   document    → /{locale}/about/documents/{slug} (T-017 reader survives)
  *   team        → /{locale}/about#team (team has no slug, D-24)
  */
@@ -38,7 +37,6 @@ export const DEFAULT_CONTENT_SEARCH_LIMIT = 20;
 export const CONTENT_SOURCE_KINDS: readonly ContentSourceKind[] = [
   "page",
   "project",
-  "publication",
   "document",
   "team"
 ];
@@ -93,8 +91,6 @@ export function contentSearchRoute(
         : `/${locale}/${row.page_key}`;
     case "project":
       return row.slug ? `/${locale}/projects/${row.slug}` : null;
-    case "publication":
-      return row.slug ? `/${locale}/publications/${row.slug}` : null;
     case "document":
       return row.slug ? `/${locale}/about/documents/${row.slug}` : null;
     case "team":
@@ -179,58 +175,4 @@ export async function searchContent(
     // a thrown error into the composable/UI (T-039 failure-isolation rule).
     return unavailable();
   }
-}
-
-/* ── Publication years (T-039 review: real years feed the nav index) ─────── */
-
-/**
- * Module cache: one years query per page session. The calendar/event search
- * uses the same pattern — the result is data the header cannot know, the
- * query is tiny, and every dialog opening reuses the first answer. A failed
- * query caches the empty answer for the session (degraded, never blocking).
- */
-let publicationYearsCache: Promise<readonly number[]> | null = null;
-
-/** Test seam: drop the cached promise so each test observes a fresh query. */
-export function resetPublicationYearsCache(): void {
-  publicationYearsCache = null;
-}
-
-/**
- * Distinct publication years of published rows, newest-first. RLS plus the
- * explicit published filter are the boundary (docs/architecture.md §6); the
- * projection is the date column only. Never throws: a failure is `[]`, which
- * simply means the nav index gets no year sections.
- */
-export function fetchPublishedPublicationYears(
-  supabase: SupabaseClient<Database> | null
-): Promise<readonly number[]> {
-  if (!supabase) return Promise.resolve([]);
-
-  publicationYearsCache ??= (async (): Promise<readonly number[]> => {
-    try {
-      const { data } = await supabase
-        .from("publications")
-        .select("publication_date")
-        .eq("status", "published");
-
-      const years = new Set<number>();
-      for (const row of (data ?? []) as readonly {
-        publication_date: string | null;
-      }[]) {
-        const year = Number.parseInt(
-          row.publication_date?.slice(0, 4) ?? "",
-          10
-        );
-        if (Number.isInteger(year) && year > 0) {
-          years.add(year);
-        }
-      }
-      return [...years].sort((a, b) => b - a);
-    } catch {
-      return [];
-    }
-  })();
-
-  return publicationYearsCache;
 }

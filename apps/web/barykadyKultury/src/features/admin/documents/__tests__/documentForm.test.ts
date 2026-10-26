@@ -76,7 +76,7 @@ describe("validateDocumentForm", () => {
     expect(hasDocumentFormErrors(errors)).toBe(false);
   });
 
-  it("uses the same canonical slug rule as projects/publications", () => {
+  it("uses the same canonical slug rule as projects", () => {
     expect(
       validateDocumentForm(
         { ...emptyDocumentForm(), documentType: "report" },

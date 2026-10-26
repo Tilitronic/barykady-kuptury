@@ -289,7 +289,6 @@ import { useI18n } from "vue-i18n";
 import { BkTooltip } from "@/components/bk";
 
 import { SUPABASE_CLIENT_KEY } from "@/features/content/supabaseInjection";
-import { fetchPublishedPublicationYears } from "@/features/search/api";
 import {
   SEARCH_EVENTS_ERROR,
   useSiteSearch
@@ -317,18 +316,10 @@ const routeName = computed(() =>
   route.name === undefined || route.name === null ? null : String(route.name)
 );
 
-/**
- * Real publication years (T-039 review): fetched once per page session on
- * the first dialog opening (module cache in the API layer), then fed to the
- * nav index. Failure or absence simply means no year rows — never invented.
- */
-const publicationYears = ref<readonly number[]>([]);
-
 const search = useSiteSearch({
   locale: currentLocale,
   routeName,
   supabase,
-  publicationYears,
   // Navigation display text resolves through the i18n layer — the registry
   // is structural (id/kind/path/keywords) after the review fix.
   translate: (key, named) => t(key, named ?? {})
@@ -338,7 +329,6 @@ const FILTER_NAMES: readonly SiteSearchFilter[] = [
   "all",
   "pages",
   "projects",
-  "publications",
   "documents",
   "team",
   "events"
@@ -421,10 +411,6 @@ function open(): void {
   // value is restored on close.
   previousBodyOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
-  // Years fire on first open; the API-layer cache makes repeats free.
-  void fetchPublishedPublicationYears(supabase).then(years => {
-    publicationYears.value = years;
-  });
   void nextTick(() => inputRef.value?.focus());
 }
 
