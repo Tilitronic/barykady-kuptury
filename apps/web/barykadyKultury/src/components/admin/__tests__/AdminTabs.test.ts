@@ -44,28 +44,39 @@ describe("AdminTabs", () => {
     ).toBe("true");
   });
 
+  it("keeps the caller-owned tab/panel id contract", async () => {
+    const wrapper = await mountTabs("general");
+
+    const general = wrapper.get('[data-testid="settings-tab-general"]');
+    expect(general.attributes("id")).toBe("test-tab-general");
+    expect(general.attributes("aria-controls")).toBe("test-panel-general");
+    expect(wrapper.get('[role="tablist"]').attributes("id")).toBe(
+      "test-tablist"
+    );
+  });
+
   it("moves selection with ArrowLeft/ArrowRight and wraps", async () => {
     const wrapper = await mountTabs("general");
-    const tablist = wrapper.get('[role="tablist"]');
+    const activeTab = wrapper.get('[data-testid="settings-tab-general"]');
 
-    await tablist.trigger("keydown", { key: "ArrowRight" });
+    await activeTab.trigger("keydown", { key: "ArrowRight" });
     expect(wrapper.emitted("update:active")?.at(-1)).toEqual(["contacts"]);
 
-    await tablist.trigger("keydown", { key: "ArrowLeft" });
+    await activeTab.trigger("keydown", { key: "ArrowLeft" });
     expect(wrapper.emitted("update:active")?.at(-1)).toEqual(["projects"]);
   });
 
   it("supports Home/End and ignores unrelated keys", async () => {
     const wrapper = await mountTabs("contacts");
-    const tablist = wrapper.get('[role="tablist"]');
+    const activeTab = wrapper.get('[data-testid="settings-tab-contacts"]');
 
-    await tablist.trigger("keydown", { key: "End" });
+    await activeTab.trigger("keydown", { key: "End" });
     expect(wrapper.emitted("update:active")?.at(-1)).toEqual(["projects"]);
 
-    await tablist.trigger("keydown", { key: "Home" });
+    await activeTab.trigger("keydown", { key: "Home" });
     expect(wrapper.emitted("update:active")?.at(-1)).toEqual(["general"]);
 
-    await tablist.trigger("keydown", { key: "Tab" });
+    await activeTab.trigger("keydown", { key: "Tab" });
     expect(wrapper.emitted("update:active")).toHaveLength(2);
   });
 

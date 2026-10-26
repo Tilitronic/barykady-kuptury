@@ -76,21 +76,29 @@
         {{ t(resolution.tab.labelKey) }}
       </h1>
 
-      <div
-        :id="`settings-panel-${resolution.tab.id}`"
-        role="tabpanel"
-        :aria-labelledby="`settings-tab-${resolution.tab.id}`"
-        tabindex="0"
-        class="admin-settings__panel"
-        :data-testid="`settings-host-${resolution.tab.id}`"
-      >
-        <OrganizationSettingsForm
-          v-if="resolution.tab.kind === 'settings'"
+      <!--
+        The page owns the panel container, so it uses the seam's panel pair.
+        The `settings-panel-*` id and `settings-tab-*` reference are explicit:
+        the tab strip above renders those ids and the page tests/E2E address
+        them, while BkTabPanel would otherwise default to `bk-tab-panel-*`.
+      -->
+      <BkTabPanels :model-value="activeTabId">
+        <BkTabPanel
+          :id="`settings-panel-${resolution.tab.id}`"
           :key="resolution.tab.id"
-          :group="settingsGroup"
-        />
-        <component :is="entityComponent" v-else />
-      </div>
+          :name="resolution.tab.id"
+          :aria-labelledby="`settings-tab-${resolution.tab.id}`"
+          :data-testid="`settings-host-${resolution.tab.id}`"
+          class="admin-settings__panel"
+        >
+          <OrganizationSettingsForm
+            v-if="resolution.tab.kind === 'settings'"
+            :key="resolution.tab.id"
+            :group="settingsGroup"
+          />
+          <component :is="entityComponent" v-else />
+        </BkTabPanel>
+      </BkTabPanels>
     </template>
   </div>
 </template>
@@ -102,6 +110,7 @@ import { useI18n } from "vue-i18n";
 
 import AdminTabs, { type AdminTab } from "@/components/admin/AdminTabs.vue";
 import OrganizationSettingsForm from "@/components/admin/OrganizationSettingsForm.vue";
+import { BkTabPanel, BkTabPanels } from "@/components/bk";
 import { useAuth } from "@/features/auth/authStore";
 import type { SettingGroup } from "@/features/settings/definition";
 import {

@@ -2,52 +2,51 @@
   <!--
     Shared per-locale tab strip for the admin editors (T-028, TDD step 5).
 
-    It replaces the copy of the T-027 project tab strip with one keyboard-
-    operable implementation:
-      - roving tabindex (only the active tab is in the tab order);
-      - ArrowLeft/ArrowRight and Home/End move selection;
-      - focus follows selection after Vue's next paint.
-
-    Each tab renders the shared `TranslationStatus` component, so every editor
-    shows the same text verdict and colour is never the only signal
-    (DESIGN_SYSTEM.md §6).
+    T-049 — the keyboard contract (roving tabindex, ArrowLeft/ArrowRight and
+    Home/End, focus follows selection) now comes from BkTabs instead of this
+    component's own `@keydown` handler. Each tab still renders the shared
+    `TranslationStatus` component, so every editor shows the same text verdict
+    and colour is never the only signal (DESIGN_SYSTEM.md §6).
   -->
-  <div
+  <BkTabs
     :id="`${idPrefix}-tablist`"
     class="admin-locale-tabs"
-    role="tablist"
+    :model-value="active"
     :aria-label="label"
-    @keydown="onKeydown"
+    @update:model-value="onSelect"
   >
-    <button
+    <!--
+      The caller-owned ids stay explicit: editor pages render the matching
+      `${idPrefix}-panel-*` container and every unit/E2E selector uses
+      `${testIdPrefix}-tab-*`. BkTabs/BkTab would otherwise default the panel
+      reference to `bk-tab-panel-*`.
+    -->
+    <BkTab
       v-for="locale in locales"
       :id="`${idPrefix}-tab-${locale}`"
       :key="locale"
-      type="button"
-      role="tab"
+      :name="locale"
+      :aria-controls="`${idPrefix}-panel-${locale}`"
+      :data-testid="`${testIdPrefix}-tab-${locale}`"
       class="admin-locale-tabs__tab focus-ring"
       :class="{ 'admin-locale-tabs__tab--active': active === locale }"
-      :aria-selected="active === locale"
-      :aria-controls="`${idPrefix}-panel-${locale}`"
-      :tabindex="active === locale ? 0 : -1"
-      :data-testid="`${testIdPrefix}-tab-${locale}`"
-      @click="select(locale)"
     >
       {{ tabLabels[locale] }}
       <TranslationStatus :entry="entries[locale]" :labels="labels" />
-    </button>
-  </div>
+    </BkTab>
+  </BkTabs>
 </template>
 
 <script setup lang="ts">
-import { nextTick } from "vue";
+import { BkTab, BkTabs } from "@/components/bk";
+import type { TabName } from "@/components/bk/tabWiring";
 
 import TranslationStatus from "@/components/admin/TranslationStatus.vue";
 import type {
   CompletenessLabelKeys,
   LocaleCompleteness
 } from "@/features/admin/shared/completeness";
-import type { Locale } from "@/features/i18n/locales";
+import { isLocale, type Locale } from "@/features/i18n/locales";
 
 /**
  * T-028 — one tab-strip implementation for every scoped editor.
@@ -75,40 +74,14 @@ const emit = defineEmits<{
   "update:active": [locale: Locale];
 }>();
 
-function select(locale: Locale): void {
-  if (locale !== props.active) emit("update:active", locale);
-}
-
-function focusTab(locale: Locale): void {
-  void nextTick(() => {
-    document.getElementById(`${props.idPrefix}-tab-${locale}`)?.focus();
-  });
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"] as const;
-  if (!keys.includes(event.key as (typeof keys)[number])) return;
-
-  const current = props.locales.indexOf(props.active);
-  if (current === -1) return;
-
-  let next = current;
-  if (event.key === "ArrowLeft") {
-    next = (current - 1 + props.locales.length) % props.locales.length;
-  } else if (event.key === "ArrowRight") {
-    next = (current + 1) % props.locales.length;
-  } else if (event.key === "Home") {
-    next = 0;
-  } else if (event.key === "End") {
-    next = props.locales.length - 1;
-  }
-
-  const locale = props.locales[next];
-  if (locale === undefined) return;
-
-  event.preventDefault();
-  emit("update:active", locale);
-  focusTab(locale);
+/**
+ * BkTabs reports `TabName` (string | number); only a supported locale may
+ * change the editor, so the guard keeps the domain type honest at the seam.
+ * An unchanged active tab emits nothing — callers treat the event as a change.
+ */
+function onSelect(value: TabName): void {
+  if (!isLocale(value) || value === props.active) return;
+  emit("update:active", value);
 }
 </script>
 

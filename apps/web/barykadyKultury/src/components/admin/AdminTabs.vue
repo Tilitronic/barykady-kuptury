@@ -7,40 +7,47 @@
     set. AdminLocaleTabs stays the per-locale completeness strip; this
     component is the settings-surface chrome, so neither special case has to
     grow flags for the other.
+
+    T-049 — the interaction contract now lives in BkTabs rather than in a
+    hand-rolled `@keydown` handler here. BkTabs also owns the `role="tablist"`,
+    the roving tabindex and automatic activation, so this wrapper only maps the
+    AdminTab model to the seam.
   -->
-  <div
+  <BkTabs
     :id="`${idPrefix}-tablist`"
     class="admin-tabs"
-    role="tablist"
+    :model-value="active"
     :aria-label="label"
-    @keydown="onKeydown"
+    @update:model-value="onSelect"
   >
-    <button
+    <!--
+      Every id is passed explicitly because existing tests and the pages that
+      own the panel container address `${idPrefix}-tab-*` / `${idPrefix}-panel-*`.
+      BkTab/BkTabPanel would otherwise derive their own `bk-tab-*` ids, and
+      silently renaming the contract would break those selectors.
+    -->
+    <BkTab
       v-for="tab in tabs"
       :id="`${idPrefix}-tab-${tab.id}`"
       :key="tab.id"
-      type="button"
-      role="tab"
+      :name="tab.id"
+      :aria-controls="`${idPrefix}-panel-${tab.id}`"
+      :data-testid="tab.testId"
       class="admin-tabs__tab focus-ring"
       :class="{ 'admin-tabs__tab--active': active === tab.id }"
-      :aria-selected="active === tab.id"
-      :aria-controls="`${idPrefix}-panel-${tab.id}`"
-      :tabindex="active === tab.id ? 0 : -1"
-      :data-testid="tab.testId"
-      @click="select(tab.id)"
     >
       {{ tab.label }}
-    </button>
-  </div>
+    </BkTab>
+  </BkTabs>
 </template>
 
 <script setup lang="ts">
-import { nextTick } from "vue";
+import { BkTab, BkTabs } from "@/components/bk";
+import type { TabName } from "@/components/bk/tabWiring";
 
 /**
  * T-048 — presentational tab strip. The parent owns tab state (and the route
- * query), this component owns only keyboard interaction, matching
- * AdminLocaleTabs so the two surfaces cannot drift in a11y behaviour.
+ * query); this component only adapts that state to BkTabs.
  */
 export interface AdminTab {
   readonly id: string;
@@ -59,40 +66,23 @@ const emit = defineEmits<{
   "update:active": [id: string];
 }>();
 
+/**
+ * Emits a click selection and suppresses a duplicate for the already-active
+ * tab, mirroring the pre-seam behaviour: callers treat `update:active` as a
+ * real change, not as a notification that a tab was pressed.
+ */
 function select(id: string): void {
   if (id !== props.active) emit("update:active", id);
 }
 
-function focusTab(id: string): void {
-  void nextTick(() => {
-    document.getElementById(`${props.idPrefix}-tab-${id}`)?.focus();
-  });
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"] as const;
-  if (!keys.includes(event.key as (typeof keys)[number])) return;
-
-  const current = props.tabs.findIndex(tab => tab.id === props.active);
-  if (current === -1) return;
-
-  let next = current;
-  if (event.key === "ArrowLeft") {
-    next = (current - 1 + props.tabs.length) % props.tabs.length;
-  } else if (event.key === "ArrowRight") {
-    next = (current + 1) % props.tabs.length;
-  } else if (event.key === "Home") {
-    next = 0;
-  } else if (event.key === "End") {
-    next = props.tabs.length - 1;
-  }
-
-  const tab = props.tabs[next];
-  if (tab === undefined) return;
-
-  event.preventDefault();
-  emit("update:active", tab.id);
-  focusTab(tab.id);
+/**
+ * BkTabs speaks `TabName` (string | number) because Quasar allows numeric tab
+ * names. AdminTab ids are strings by contract, so a non-string value cannot
+ * name a tab and is ignored rather than coerced.
+ */
+function onSelect(value: TabName): void {
+  if (typeof value !== "string") return;
+  select(value);
 }
 </script>
 

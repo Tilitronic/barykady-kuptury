@@ -130,27 +130,29 @@
           {{ t("admin.projects.tabs.label") }}
         </h2>
 
-        <div
+        <!--
+          T-049 — keyboard interaction is BkTabs's contract now. The ids are
+          spelled out because the project E2E suite addresses
+          `project-tab-*` / `project-panel-*` (BkTab would otherwise link to a
+          `bk-tab-panel-*` id).
+        -->
+        <BkTabs
           class="admin-project-edit__tablist"
-          role="tablist"
+          :model-value="activeLocale"
           :aria-label="t('admin.projects.tabs.label')"
-          @keydown="onTabKeydown"
+          @update:model-value="onLocaleSelect"
         >
-          <button
+          <BkTab
             v-for="locale in SUPPORTED_LOCALES"
             :id="`project-tab-${locale}`"
             :key="locale"
-            type="button"
-            role="tab"
+            :name="locale"
+            :aria-controls="`project-panel-${locale}`"
+            :data-testid="`project-tab-${locale}`"
             class="admin-project-edit__tab focus-ring"
             :class="{
               'admin-project-edit__tab--active': activeLocale === locale
             }"
-            :aria-selected="activeLocale === locale"
-            :aria-controls="`project-panel-${locale}`"
-            :tabindex="activeLocale === locale ? 0 : -1"
-            :data-testid="`project-tab-${locale}`"
-            @click="activeLocale = locale"
           >
             {{ t(`admin.projects.tabs.${locale}`) }}
             <TranslationStatus
@@ -158,41 +160,49 @@
               :entry="completenessByLocale[locale]"
               :labels="PROJECT_COMPLETENESS_LABELS"
             />
-          </button>
-        </div>
+          </BkTab>
+        </BkTabs>
 
-        <div
-          :id="`project-panel-${activeLocale}`"
-          role="tabpanel"
-          :aria-labelledby="`project-tab-${activeLocale}`"
-          tabindex="0"
-          class="admin-project-edit__panel"
-        >
-          <BkInput
-            v-model="activeTranslation.title"
-            :label="t('admin.projects.translation.title')"
-            :error="translationError('title')"
-            :error-message="t('admin.projects.errors.translationTitleRequired')"
-            data-testid="project-title"
-          />
+        <!--
+          One panel bound to the active locale: only the active panel exists in
+          the document, so hidden translations cannot become stray tab stops.
+        -->
+        <BkTabPanels :model-value="activeLocale">
+          <BkTabPanel
+            :id="`project-panel-${activeLocale}`"
+            :key="activeLocale"
+            :name="activeLocale"
+            :aria-labelledby="`project-tab-${activeLocale}`"
+            class="admin-project-edit__panel"
+          >
+            <BkInput
+              v-model="activeTranslation.title"
+              :label="t('admin.projects.translation.title')"
+              :error="translationError('title')"
+              :error-message="
+                t('admin.projects.errors.translationTitleRequired')
+              "
+              data-testid="project-title"
+            />
 
-          <BkInput
-            v-model="activeTranslation.summary"
-            type="textarea"
-            autogrow
-            :label="t('admin.projects.translation.summary')"
-            data-testid="project-summary"
-          />
+            <BkInput
+              v-model="activeTranslation.summary"
+              type="textarea"
+              autogrow
+              :label="t('admin.projects.translation.summary')"
+              data-testid="project-summary"
+            />
 
-          <BkInput
-            v-model="activeTranslation.body"
-            type="textarea"
-            autogrow
-            :label="t('admin.projects.translation.body')"
-            :hint="t('admin.projects.translation.bodyHint')"
-            data-testid="project-body"
-          />
-        </div>
+            <BkInput
+              v-model="activeTranslation.body"
+              type="textarea"
+              autogrow
+              :label="t('admin.projects.translation.body')"
+              :hint="t('admin.projects.translation.bodyHint')"
+              data-testid="project-body"
+            />
+          </BkTabPanel>
+        </BkTabPanels>
       </div>
 
       <!-- ── Actions ─────────────────────────────────────────────────────── -->
@@ -315,8 +325,13 @@ import {
   BkCheckbox,
   BkConfirmDialog,
   BkInput,
-  BkSelect
+  BkSelect,
+  BkTab,
+  BkTabPanel,
+  BkTabPanels,
+  BkTabs
 } from "@/components/bk";
+import type { TabName } from "@/components/bk/tabWiring";
 import {
   archiveProject,
   deleteProject,
@@ -520,22 +535,13 @@ function onCoverChange(event: Event): void {
   coverFile.value = input.files?.[0] ?? null;
 }
 
-function onTabKeydown(event: KeyboardEvent): void {
-  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-
-  event.preventDefault();
-  const index = SUPPORTED_LOCALES.indexOf(activeLocale.value);
-  const delta = event.key === "ArrowRight" ? 1 : -1;
-  const next =
-    SUPPORTED_LOCALES[
-      (index + delta + SUPPORTED_LOCALES.length) % SUPPORTED_LOCALES.length
-    ];
-  if (!next) return;
-
-  activeLocale.value = next;
-  void nextTick(() => {
-    document.getElementById(`project-tab-${next}`)?.focus();
-  });
+/**
+ * BkTabs reports a generic tab name; the editor only accepts a supported
+ * locale, so the guard keeps `activeLocale` inside its domain type instead of
+ * casting the seam's wider contract.
+ */
+function onLocaleSelect(value: TabName): void {
+  if (isLocale(value)) activeLocale.value = value;
 }
 
 /**
