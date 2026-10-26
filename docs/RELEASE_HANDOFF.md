@@ -18,14 +18,16 @@ evidence lives in the T-035 Log (`docs/tickets/T-035-release-readiness.md`).
 Everything below is implemented and covered by the clean-checkout gate
 (`bash scripts/ci-local.sh`, 8/8 gates) unless explicitly marked partial.
 
+**Release scope (2026-10-26, D-54):** publications (public listing/detail, admin CRUD, import owner, search integration, coverage) are **not in this release**. The complete implementation is preserved on branch `next-release/publications` (pushed to origin) so it can return in the next release without a schema change; the database tables, migrations and generated types remain on `main`.
+
 | Area | Tickets | Shipped capability |
 |---|---|---|
 | Foundation | T-001–T-005 | Single-repo Quasar app, unit/component + Playwright harnesses, eight CI gates mirrored by `scripts/ci-local.sh`. |
 | Design system | T-006–T-008 | Brand tokens (SCARLET/NERO/GRAY93), self-hosted GNU FreeSerif (D-40), logo/favicons. |
 | Public shell | T-009–T-011 | Locale routing (`/en`, `/pl`, `/uk`), theme preference, header/nav/footer, skip link, social slots (T-043). |
 | Data & security | T-012–T-015 | Content schema, RLS + admin claim, Storage policies, generated DB types and feature data-access modules. |
-| Public content | T-016–T-025 | About (mission/history/values/aims, team, documents reader), projects, publications, contact, support, read-only Google Calendar adapter, events, homepage composition. |
-| Admin | T-026–T-031, T-045, T-046, T-048 | Auth/layout, projects CRUD, site pages/team, publications/documents/uploads, featured ordering, event mapping + translation coverage, transactional saves, capability scopes, org settings with visibility flags and tabbed admin. |
+| Public content | T-016–T-025 (T-020 parked) | About (mission/history/values/aims, team, documents reader), projects, contact, support, read-only Google Calendar adapter, events, homepage composition. **Publications are parked for the next release** (D-54). |
+| Admin | T-026–T-031, T-045, T-046, T-048 | Auth/layout, projects CRUD, site pages/team, documents/uploads, featured ordering, event mapping + translation coverage, transactional saves, capability scopes, org settings with visibility flags and tabbed admin. Publications admin is parked (D-54). |
 | URLs, reader, search | T-038–T-040 | One canonical slug per entity, consolidated area pages + two-source search, unified accessible long-form reader. |
 | Import / sync | T-042 (+ T-041 partial) | Google Docs import/sync through the safe converter, private source files, signed original download. **Manual MD/DOCX file import from T-041 is deferred** (see §2). |
 | Deploy & QA | T-032–T-034, T-037, T-043, T-044 | SPA deploy config, SEO metadata/sitemap, security headers, full E2E journey matrix, accessibility audit and fixes, local demo environment, social links, post-review remediation. |
@@ -72,7 +74,6 @@ public registration.
 | Documents | `/{locale}/admin/settings?tab=documents` | `documents:write` |
 | Projects | `/{locale}/admin/settings?tab=projects` | `projects:write` |
 | Events (project mapping only) | `/{locale}/admin/settings?tab=events` | `events:write` |
-| Publications | `/{locale}/admin/settings?tab=publications` | `publications:write` |
 | Translation coverage | `/{locale}/admin/coverage` | any admin scope |
 
 Every org fact has a global **visible** checkbox. Unchecking removes the fact
@@ -111,7 +112,7 @@ social URL, or organization name returns to that block.
 **Do not run either seed against production.** With `org.settings_initialized`
 absent, the public site falls back to the static, owner-verified values in
 `src/config/organization.ts` (name, seat, NIP, REGON, social links; contact
-empty). Author real About/team/documents/projects/publications and the contact
+empty). Author real About/team/documents/projects and the contact
 / support / calendar values through the admin after deploy.
 
 ---
@@ -126,7 +127,7 @@ empty). Author real About/team/documents/projects/publications and the contact
 | **pgTAP needs Docker** | `supabase test db` requires the local Supabase stack. Gate 6 is a real run locally (827 assertions) and uses `SUPABASE_DB_URL` in CI; a stopped Docker stack fails the gate rather than silently skipping. |
 | **`rg` not installed here** | The documented secret scan (`rg -i "service_role|..." dist`) was executed with the equivalent `grep -riE`; result: zero matches. |
 | **Dependency audit** | Production dependencies: 0 known vulnerabilities. Full tree: 1 **high** (`happy-dom <21.0.4`, dev/test-only) and 1 **low** (`serialize-javascript <7.1.3`, build-time via `@quasar/app-vite`). Fixes exist; per the T-035 instruction only critical-with-fix issues are patched. |
-| **SPA sitemap** | Dynamic detail URLs (`projects/:slug`, `publications/:slug`, `about/documents/:slug`) are not in `sitemap.xml` until prerender or a post-publish sitemap job. Runtime canonical/hreflang is emitted. |
+| **SPA sitemap** | Dynamic detail URLs (`projects/:slug`, `about/documents/:slug`) are not in `sitemap.xml` until prerender or a post-publish sitemap job. Runtime canonical/hreflang is emitted. |
 | **`VITE_SITE_URL` required for SEO output** | Without it the build omits `sitemap.xml` and the robots `Sitemap:` line (it warns). Set it in Netlify Production. |
 | **T-041 / T-047 / T-036** | See §2. None silently blocks a shipped feature; each has an explicit ticket. |
 
@@ -155,11 +156,11 @@ empty). Author real About/team/documents/projects/publications and the contact
 6. **Author production content.** Through the admin: About mission/history/
    values/aims (approved T-016 copy), regulations/team/documents, contact
    details and visibility toggles, support destinations, social links, and at
-   least one published project/publication. Verify no `Example ... (Fictional)`
+   least one published project. Verify no `Example ... (Fictional)`
    value is visible publicly.
 7. **Smoke test in production.** Public pages in all three locales; language
    and theme persistence; homepage upcoming events; event → published project
-   link; publication download; admin sign-in; anonymous admin rejection;
+   link; admin sign-in; anonymous admin rejection;
    mobile 360 px and keyboard-only pass; axe spot check; secret scan of the
    deployed bundle.
 8. **Backup before launch.** Run the export in §6 and store it off-provider;

@@ -56,6 +56,9 @@ const ICON_PATHS: Record<string, string> = {
   done: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   expand_more: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z",
   expand_less: "M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z",
+  /* Header hamburger (Phase 2, T-049): QBtn `icon="menu"` must not fall back
+     to ligature text. Three bars, standard 24×24 Material geometry. */
+  menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
   more_vert:
     "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
   search:

@@ -51,6 +51,12 @@ Updated by the orchestrator at every state change. `done` requires an independen
 | T-042 | Google Docs import/sync (Drive export → stored sanitized copy; no iframe) | 15 | done | @reviewer (rev-1 FIX, rev-2 CLOSE) | — | — |
 | T-043 | Social links (Facebook, Instagram, Telegram) in header, footer and contact | 11 | done | @designer + live smoke | 400a884 | 2026-10-21 |
 | T-044 | Post-review remediation: security, performance, readability | 11 | done | security/performance/readability reviews + remediation | 93065fa | 2026-10-21 |
+| T-049 | Quasar-first UI consolidation: `Bk*` seam, SCSS-only styling gate, component migration (D-43…D-53, D-54) | 17 | in progress | — | 286cf0d (Phase 0) | 2026-10-26 |
+
+**Release scope changes (2026-10-26):**
+
+- **T-020 / T-029 / publication parts of T-040 are parked** for the next release (D-54). The full implementation — public and admin pages, feature modules, search integration, coverage, i18n, unit and E2E tests — is preserved on branch `next-release/publications` (pushed to origin). `main` keeps the database schema, migrations and generated types. Historical rows stay `done` because they were delivered and reviewed; they are simply out of scope for this release.
+- **T-049 in progress:** 81/81 components audited (`knowledge/ana003-quasar-migration-audit/`), 36 native controls inventoried, decisions recorded. Phase 0 landed (`286cf0d`); remaining phases: icons, controls, files/forms, dialogs, shell.
 
 ## Session log
 

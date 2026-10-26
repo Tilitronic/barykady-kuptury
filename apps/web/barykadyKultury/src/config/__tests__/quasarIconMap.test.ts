@@ -23,6 +23,8 @@ const QUASAR_INTERNAL_ICONS = [
   "expand_less",
   // LongFormReader QBtn
   "download",
+  // Header hamburger (T-049 Phase 2 — BkButton icon="menu")
+  "menu",
   // Shared status/type glyphs
   "warning",
   "error",
