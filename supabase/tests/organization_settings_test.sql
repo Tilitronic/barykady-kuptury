@@ -23,7 +23,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(51);
+select plan(53);
 
 -- ---------------------------------------------------------------------------
 -- Shape, security and privileges
@@ -303,6 +303,26 @@ select is(
   ),
   1,
   'save_settings_v1 provisions the non-editable sentinel marker'
+);
+
+-- Retired key (20261027170000): the footer privacy link is gone, so the
+-- vocabulary rejects it and no row may exist — on databases that applied the
+-- original migration and on fresh ones alike.
+select throws_ok(
+  $sql$
+    select public.save_settings_v1(
+      '[{"key":"org.privacy_url","value":{"en":"https://example.test/privacy"},"visible":true}]'::jsonb
+    )
+  $sql$,
+  '22023',
+  null,
+  'org.privacy_url is retired: the RPC rejects it as an unknown key'
+);
+
+select is(
+  (select count(*)::integer from public.organization_settings where key = 'org.privacy_url'),
+  0,
+  'the retired privacy key has no row'
 );
 
 select throws_ok(

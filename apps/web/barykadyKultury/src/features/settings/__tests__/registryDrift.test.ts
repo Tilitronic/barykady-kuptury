@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,9 @@ import {
  * The key vocabulary is expressed in three places that must not diverge:
  *   1. the TypeScript definitions (form + resolver),
  *   2. the SQL whitelist inside `save_settings_v1` (the authoritative write
- *      contract),
+ *      contract — read from the NEWEST settings migration, because applied
+ *      migrations are history: a retired key survives in older files but is
+ *      gone from the effective contract),
  *   3. the en/pl/uk field labels rendered by the form.
  *
  * A new fact added to only one place would either be unwritable, unrenderable
@@ -40,12 +42,16 @@ function findRepoRoot(start: string): string {
 const REPO_ROOT = findRepoRoot(process.cwd());
 
 function migrationSql(): string {
-  const path = join(
-    REPO_ROOT,
-    "supabase",
-    "migrations",
-    "20261026120000_organization_settings.sql"
-  );
+  const dir = join(REPO_ROOT, "supabase", "migrations");
+  const files = readdirSync(dir)
+    .filter(name => /^\d+_.*organization_settings.*\.sql$/.test(name))
+    .sort();
+  if (files.length === 0) {
+    throw new Error(
+      "settings drift guard cannot find any organization_settings migration"
+    );
+  }
+  const path = join(dir, files[files.length - 1] as string);
   if (!existsSync(path)) {
     throw new Error(`settings drift guard cannot find ${path}`);
   }
