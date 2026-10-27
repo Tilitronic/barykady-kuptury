@@ -12,10 +12,11 @@
  *   plus all line-height, weight, and measure tokens. A future edit to
  *   scale.ts that is not mirrored in typography.css will fail this suite.
  *
- * D-40 (brand typeface → GNU FreeSerif): the file inventory, weight literals
- *   and real-face invariants below encode the replacement — 9 static faces,
- *   weights restricted to {400, 700}, real italic for <em>/fallback styles,
- *   and the brand-critical Polish + Ukrainian unicode ranges gated in CSS.
+ * D-57 (brand typeface → GNU FreeSans, owner directive 2026-10-28) keeps
+ *   D-40's file inventory, weight literals and real-face invariants — 9 static
+ *   faces, weights restricted to {400, 700}, a designed oblique declared as
+ *   italic for <em>/fallback styles, and the brand-critical Polish + Ukrainian
+ *   unicode ranges gated in CSS.
  */
 
 import { readFileSync } from "node:fs";
@@ -113,8 +114,8 @@ function strippedCss(text: string): string {
 // ─── 3. Font file coverage in typography.css ─────────────────────────────────
 //
 // WHY: The font loading strategy must be proven, not assumed (T-007 scope).
-// D-40 replaces Inter with GNU FreeSerif: three static weights-worth of faces
-// (normal 400, bold 700, italic 400) across three unicode-range subsets. This
+// D-57 (following D-40) ships GNU FreeSans: three static styles-worth of faces
+// (normal 400, bold 700, oblique 400) across three unicode-range subsets. This
 // gate pins the distributed file inventory and the brand-critical unicode
 // ranges inside the CSS so a future edit cannot silently drop Polish or
 // Ukrainian coverage.
@@ -125,7 +126,21 @@ function fontFaceBlocks(text: string): string[] {
   return withoutComments.match(/@font-face\s*\{[^}]+\}/g) ?? [];
 }
 
-describe("typography.css — FreeSerif subset coverage (D-40)", () => {
+/** True when the block's unicode-range claims the codepoint. */
+function unicodeRangeCovers(block: string, cp: number): boolean {
+  const match = /unicode-range:\s*([^;]+);/.exec(block);
+  if (!match?.[1]) return false;
+  for (const token of match[1].split(",")) {
+    const m = /^U\+([0-9A-F]+)(?:-([0-9A-F]+))?$/i.exec(token.trim());
+    if (!m?.[1]) continue;
+    const start = parseInt(m[1], 16);
+    const end = m[2] ? parseInt(m[2], 16) : start;
+    if (cp >= start && cp <= end) return true;
+  }
+  return false;
+}
+
+describe("typography.css — FreeSans subset coverage (D-57)", () => {
   let cssText = "";
 
   beforeAll(() => {
@@ -133,12 +148,14 @@ describe("typography.css — FreeSerif subset coverage (D-40)", () => {
   });
 
   const subsets = ["latin", "latin-ext", "cyrillic"] as const;
-  const faces = ["normal", "bold", "italic"] as const;
+  // File-name style keys: the designed oblique is shipped as `oblique` but
+  // declared under font-style: italic in typography.css (see the style test).
+  const faces = ["normal", "bold", "oblique"] as const;
 
   for (const subset of subsets) {
     for (const face of faces) {
-      it(`references freeserif-${subset}-${face}.woff2`, () => {
-        expect(cssText).toContain(`freeserif-${subset}-${face}.woff2`);
+      it(`references freesans-${subset}-${face}.woff2`, () => {
+        expect(cssText).toContain(`freesans-${subset}-${face}.woff2`);
       });
     }
   }
@@ -147,15 +164,15 @@ describe("typography.css — FreeSerif subset coverage (D-40)", () => {
     expect(fontFaceBlocks(cssText)).toHaveLength(9);
   });
 
-  it("every @font-face declares the FreeSerif family (no Inter remnants)", () => {
+  it("every @font-face declares the FreeSans family (no Inter/FreeSerif remnants)", () => {
     for (const block of fontFaceBlocks(cssText)) {
-      expect(block).toMatch(/font-family:\s*"FreeSerif"/);
-      expect(block).not.toMatch(/Inter/);
+      expect(block).toMatch(/font-family:\s*"FreeSans"/);
+      expect(block).not.toMatch(/Inter|FreeSerif/);
     }
   });
 
   it("every @font-face pins a real weight: 400 or 700 only (no faux-bold axis)", () => {
-    // FreeSerif ships static instances; a range like `font-weight: 100 900`
+    // FreeSans ships static instances; a range like `font-weight: 100 900`
     // or an intermediate 500/600 would mean the browser picks a nearest
     // face and the design token no longer describes what renders.
     for (const block of fontFaceBlocks(cssText)) {
@@ -164,7 +181,7 @@ describe("typography.css — FreeSerif subset coverage (D-40)", () => {
     }
   });
 
-  it("every @font-face declares one of the real styles: normal or italic", () => {
+  it("declares the designed oblique under font-style: italic (never synthesized)", () => {
     for (const block of fontFaceBlocks(cssText)) {
       expect(block).toMatch(/font-style:\s*(normal|italic);/);
     }
@@ -172,13 +189,18 @@ describe("typography.css — FreeSerif subset coverage (D-40)", () => {
       /font-style:\s*italic/.test(b)
     );
     // <em> (reader + richText) and the card fallback styles use italic — the
-    // real face must exist for every subset, never the synthesized oblique.
+    // designed oblique face must exist for every subset, never a synthesized
+    // slant. The file is named `oblique`; the CSS keyword is `italic` so
+    // existing markup keeps matching it.
     expect(italics).toHaveLength(3);
+    for (const block of italics) {
+      expect(block).toContain("-oblique.woff2");
+    }
   });
 
   it("cyrillic subset claims the Ukrainian letters (U+0400-045F + Ґ U+0490-0491)", () => {
     const cyrillic = fontFaceBlocks(cssText).filter(b =>
-      b.includes("freeserif-cyrillic")
+      b.includes("freesans-cyrillic")
     );
     expect(cyrillic).toHaveLength(3);
     for (const block of cyrillic) {
@@ -189,11 +211,49 @@ describe("typography.css — FreeSerif subset coverage (D-40)", () => {
 
   it("latin-ext subset claims the Polish Latin Ext-A range (U+0100-02BA)", () => {
     const latinExt = fontFaceBlocks(cssText).filter(b =>
-      b.includes("freeserif-latin-ext")
+      b.includes("freesans-latin-ext")
     );
     expect(latinExt.length).toBeGreaterThan(0);
     for (const block of latinExt) {
       expect(block).toContain("U+0100-02BA");
+    }
+  });
+
+  it("unicode-ranges actually cover the brand-critical codepoints (D-57)", () => {
+    // WHY parse the ranges instead of only asserting the range string: the
+    // string can be right while a codepoint sits outside it. This pins the
+    // exact Polish and Ukrainian letters the owner directive makes
+    // non-negotiable, so a future range edit cannot silently drop one to a
+    // system fallback (the binary gate already proves the glyphs exist).
+    const blocks = fontFaceBlocks(cssText);
+    const cases: [RegExp, number[]][] = [
+      // ą ć ę ł ń ś ź ż + capitals
+      [
+        /freesans-latin-ext-(normal|bold|oblique)\.woff2/,
+        [
+          0x0105, 0x0107, 0x0119, 0x0142, 0x0144, 0x015b, 0x017a, 0x017c,
+          0x0104, 0x0106, 0x0118, 0x0141, 0x0143, 0x015a, 0x0179, 0x017b
+        ]
+      ],
+      // ó Ó — routed to the latin subset (NOT latin-ext)
+      [/freesans-latin-(normal|bold|oblique)\.woff2/, [0x00f3, 0x00d3]],
+      // Ґ ґ Є є І і Ї ї
+      [
+        /freesans-cyrillic-(normal|bold|oblique)\.woff2/,
+        [0x0490, 0x0491, 0x0404, 0x0454, 0x0406, 0x0456, 0x0407, 0x0457]
+      ]
+    ];
+    for (const [pattern, codepoints] of cases) {
+      const matching = blocks.filter(b => pattern.test(b));
+      expect(matching, `${pattern} must claim 3 styles`).toHaveLength(3);
+      for (const block of matching) {
+        for (const cp of codepoints) {
+          expect(
+            unicodeRangeCovers(block, cp),
+            `U+${cp.toString(16).toUpperCase()} is not claimed by ${pattern}`
+          ).toBe(true);
+        }
+      }
     }
   });
 
@@ -299,14 +359,14 @@ describe("typography.css — font-weight tokens match scale.ts weights", () => {
 // ─── 5b. D-40 weight contract (literal, not just CSS↔TS mirroring) ───────────
 //
 // WHY literals: the mirror gate above proves CSS and scale.ts agree, but both
-// could agree on a value FreeSerif cannot render. GNU FreeSerif ships exactly
+// could agree on a value FreeSans cannot render. GNU FreeSans ships exactly
 // two weights (Regular 400, Bold 700) — any intermediate token (500, 600)
 // would silently re-map to a neighbour face, making the token a lie about what
 // renders ("faux" hierarchy). D-40 therefore freezes the token vocabulary to
 // the real faces and rebuilds hierarchy through size/tracking instead.
 
-describe("scale.ts — D-40 real-face weight contract", () => {
-  it("display is 400 — Medium (500) does not exist in FreeSerif; dominance via size", () => {
+describe("scale.ts — D-40/D-57 real-face weight contract", () => {
+  it("display is 400 — Medium (500) does not exist in FreeSans; dominance via size", () => {
     expect(weights.display).toBe(400);
   });
 

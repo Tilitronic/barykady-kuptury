@@ -34,13 +34,18 @@ $scarlet: #c60001; // Brand accent
 $nero: #262424; // Brand dark surface / primary text
 $gray93: #ededed; // Brand background
 
-// ─── Brand typography (D-40) ─────────────────────────────────────────────────
-// GNU FreeSerif replaces Inter/Roboto as the brand typeface. This MUST stay
+// ─── Brand typography (D-57, supersedes D-40's family) ───────────────────────
+// GNU FreeSans is the brand typeface by owner directive 2026-10-28: the whole
+// app must render without serifs ("шрифт без засічок"). D-40's self-hosting
+// and licensing rationale stands; only the family changed. This MUST stay
 // identical to --font-family-sans in src/css/typography.css (the self-hosted
 // faces live there); Quasar uses it in its base typography CSS, so without
 // this override Quasar's Roboto-first default could win anywhere the app's
-// own body rule does not reach.
-$typography-font-family: "FreeSerif", Georgia, serif;
+// own body rule does not reach. The fallback stack is deliberately sans too,
+// so the swap window can never flash a serif face and violate the directive.
+$typography-font-family:
+  "FreeSans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+  Arial, sans-serif;
 
 // ─── Quasar semantic variables ───────────────────────────────────────────────
 

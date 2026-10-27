@@ -3,17 +3,22 @@ import { expect } from "@playwright/test";
 import { test } from "./support/network-guard";
 
 /**
- * D-40 — Typography font contract E2E checks.
+ * D-57 — Typography font contract E2E checks (owner directive 2026-10-28).
+ *
+ * D-57 keeps D-40's contract and changes the family to GNU FreeSans: a
+ * sans-serif face is required for the whole app ("шрифт без засічок").
  *
  * What these tests prove (against the live production build artifact):
- * 1. FreeSerif (self-hosted) loads and covers Latin + full Polish diacritics
+ * 1. FreeSans (self-hosted) loads and covers Latin + full Polish diacritics
  *    (ąćęłńóśźż incl. capitals) in the normal AND the real-bold face.
- * 2. FreeSerif covers the Ukrainian letters Ґґ Єє Іі Її natively — the hard
+ * 2. FreeSans covers the Ukrainian letters Ґґ Єє Іі Її natively — the hard
  *    codepoint gate from D-40, verified through the shipped cyrillic subset.
  * 3. The distributed @font-face inventory is exactly 9 faces
- *    (latin/latin-ext/cyrillic × normal-400/bold-700/italic-400). Weights
- *    outside {400, 700} are rejected (no faux-bold), and a real italic face
- *    exists (no synthetic oblique for <em> or the card fallback styles).
+ *    (latin/latin-ext/cyrillic × normal-400/bold-700/oblique-400). The
+ *    oblique is the designed outline declared as italic. Weights
+ *    outside {400, 700} are rejected (no faux-bold), and a designed oblique
+ *    face exists (declared italic, never synthesized for <em> or the card
+ *    fallback styles).
  * 4. The latin normal subset is preloaded, and the browser fetches the
  *    cyrillic subset for Cyrillic text — proving the subsets are distributed,
  *    not just declared.
@@ -35,29 +40,28 @@ import { test } from "./support/network-guard";
  * message.
  */
 
-const FONT_SPEC = '"FreeSerif"';
+const FONT_SPEC = '"FreeSans"';
 
-/** Subset files that must exist under /fonts/ (D-40 9-face inventory). */
+/** Subset files that must exist under /fonts/ (D-40 9-face inventory, kept by D-57). */
 const SUBSETS = ["latin", "latin-ext", "cyrillic"] as const;
-const FACES = ["normal", "bold", "italic"] as const;
+// File-name style keys (the oblique is declared as font-style: italic in CSS).
+const FACES = ["normal", "bold", "oblique"] as const;
 
 function fontFileUrl(subset: string, face: string): string {
-  return `/fonts/freeserif-${subset}-${face}.woff2`;
+  return `/fonts/freesans-${subset}-${face}.woff2`;
 }
 
-test.describe("typography — FreeSerif font contract (D-40)", () => {
-  test("body text renders the FreeSerif family stack", async ({ page }) => {
+test.describe("typography — FreeSans font contract (D-57)", () => {
+  test("body text renders the FreeSans family stack", async ({ page }) => {
     await page.goto("/en");
 
     const family = await page.evaluate(() =>
       getComputedStyle(document.body).fontFamily.replace(/["']/g, "")
     );
-    expect(family, "body stack must lead with FreeSerif").toContain(
-      "FreeSerif"
-    );
+    expect(family, "body stack must lead with FreeSans").toContain("FreeSans");
   });
 
-  test("preload references the latin normal FreeSerif subset", async ({
+  test("preload references the latin normal FreeSans subset", async ({
     page
   }) => {
     await page.goto("/en");
@@ -71,7 +75,7 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
     expect(href).toBe(fontFileUrl("latin", "normal"));
   });
 
-  test("FreeSerif normal + bold cover Latin and Polish diacritics natively", async ({
+  test("FreeSans normal + bold cover Latin and Polish diacritics natively", async ({
     page
   }) => {
     await page.goto("/en");
@@ -82,7 +86,7 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
       const normal = await document.fonts.load(`16px ${spec}`, text);
       const normalOk = document.fonts.check(`16px ${spec}`, text);
       // The bold faces are the only way to get real (not synthesized) bold
-      // under D-40 — they must claim the same Polish letters.
+      // under D-40 (kept by D-57) — they must claim the same Polish letters.
       const bold = await document.fonts.load(`bold 16px ${spec}`, text);
       const boldOk = document.fonts.check(`bold 16px ${spec}`, text);
       return {
@@ -95,31 +99,31 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
 
     expect(
       result.normalCount,
-      "no FreeSerif face claims the PL/Latin text"
+      "no FreeSans face claims the PL/Latin text"
     ).toBeGreaterThan(0);
     expect(result.normalOk).toBe(true);
     expect(
       result.boldCount,
-      "no FreeSerif bold face claims the PL/Latin text"
+      "no FreeSans bold face claims the PL/Latin text"
     ).toBeGreaterThan(0);
     expect(result.boldOk).toBe(true);
   });
 
-  test("FreeSerif covers Ukrainian Ґґ Єє Іі Її via the cyrillic subset (hard gate)", async ({
+  test("FreeSans covers Ukrainian Ґґ Єє Іі Її via the cyrillic subset (hard gate)", async ({
     page
   }) => {
     await page.goto("/en");
 
     const fetched = new Set<string>();
     page.on("response", response => {
-      if (/\/fonts\/freeserif-.*\.woff2$/.test(response.url())) {
+      if (/\/fonts\/freesans-.*\.woff2$/.test(response.url())) {
         fetched.add(new URL(response.url()).pathname);
       }
     });
 
     const result = await page.evaluate(async (spec: string) => {
       await document.fonts.ready;
-      // The exact D-40 letter pairs plus a real Ukrainian phrase.
+      // The exact D-40/D-57 letter pairs plus a real Ukrainian phrase.
       const text = "Ґґ Єє Іі Її і ї є — Барикади культури";
       const loaded = await document.fonts.load(`16px ${spec}`, text);
       const ok = document.fonts.check(`16px ${spec}`, text);
@@ -132,7 +136,7 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
     // and fetched. Both are required — neither alone is sufficient.
     expect(
       result.count,
-      "FreeSerif subsets do not claim the UA letters"
+      "FreeSans subsets do not claim the UA letters"
     ).toBeGreaterThan(0);
     expect(result.ok).toBe(true);
     expect(
@@ -149,14 +153,14 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
     const faces = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts]
-        .filter(f => f.family.replace(/^["']|["']$/g, "") === "FreeSerif")
+        .filter(f => f.family.replace(/^["']|["']$/g, "") === "FreeSans")
         .map(f => ({
           style: f.style,
           weight: f.weight.replace(/^["']|["']$/g, "")
         }));
     });
 
-    // 3 subsets × {400 normal, 700 bold, 400 italic} = 9 declared faces.
+    // 3 subsets × {400 normal, 700 bold, 400 oblique-as-italic} = 9 faces.
     expect(faces).toHaveLength(9);
     const byWeight = faces.reduce<Record<string, number>>((acc, f) => {
       const key = `${f.style}/${f.weight}`;
@@ -184,7 +188,7 @@ test.describe("typography — FreeSerif font contract (D-40)", () => {
     }, FONT_SPEC);
     expect(
       italicOk,
-      "no real italic face — browser would synthesize oblique"
+      "no designed oblique face — browser would synthesize the slant"
     ).toBe(true);
   });
 

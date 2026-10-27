@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# D-40 — Rebuild the self-hosted FreeSerif woff2 subsets (see PROVENANCE.md
+# D-57 — Rebuild the self-hosted FreeSans woff2 subsets (see PROVENANCE.md
 # in public/fonts/ for license + hash provenance, and the header of
-# scripts/fonts/build_freefont.py for the hard-gate contract).
+# scripts/fonts/build_freefont.py for the hard-gate contract). D-57 keeps
+# D-40's build, subsetting and gate rationale; only the family changed.
 #
 # The job needs fontTools + brotli, which are deliberately NOT app dependencies
 # (they are build-time-only for a checked-in artifact). uv provides them in an

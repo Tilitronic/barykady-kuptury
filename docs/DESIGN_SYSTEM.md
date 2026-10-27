@@ -44,9 +44,11 @@ Represent colors with semantic design tokens rather than scattering raw values a
 
 ## 2. Typography
 
-Inter is confirmed by the brandbook (p. 13–14) with Black, Bold, Medium, Regular and Light weights. Self-host it from a pinned package with Latin, Latin Extended and Cyrillic subsets for Polish, Ukrainian and English. Verify glyph coverage, loading, fallback and license; do not depend on a third-party font CDN.
+**GNU FreeSans** (GNU FreeFont 20120503) is the brand typeface — decision D-57, owner directive 2026-10-28. The owner requires an app-wide sans-serif face ("шрифт без засічок"), so FreeSans replaces the brandbook's Inter. D-40 had already replaced Inter with FreeSerif; D-57 corrects the family while keeping D-40's self-hosting, subsetting, licensing and hard-gate rationale. (The Inter text that stood here after D-40 was stale and is now corrected to the system actually shipped.)
 
-Printed hierarchy anchors: **display 64 px** (Medium/Bold), **section heading 34 px** (Bold), **body 16 px** (Regular). Scale fluidly below the desktop anchor rather than shrinking the scale ad hoc.
+The face is self-hosted from a pinned upstream archive and built by `pnpm fonts:build` into three unicode-range subsets (latin, latin-ext, cyrillic); no third-party font CDN. Only real faces ship: Regular 400, Bold 700, and a designed Oblique 400 declared as `font-style: italic` for `<em>` and fallback styles — never a synthesized weight or slant. The build hard-gates native coverage of Polish `ąćęłńóśźż` (plus capitals) and Ukrainian `Ґґ Єє Іі Її` in every source face and every generated subset; a miss stops the build. License: GPL-3.0-or-later with the GNU font-embedding exception (see `public/fonts/PROVENANCE.md`).
+
+Printed hierarchy anchors: **display 64 px**, **section heading 34 px** (Bold), **body 16 px** (Regular). Scale fluidly below the desktop anchor rather than shrinking the scale ad hoc. FreeSans ships no Medium or Semi-bold, so display renders in Regular at 40–64 px (dominance by size) and h4 uses Bold; weights are restricted to {400, 700}.
 
 - Use comfortable body line-height, readable line lengths and a visible heading hierarchy.
 - Do not use font size, weight or color as the only indicator of state.

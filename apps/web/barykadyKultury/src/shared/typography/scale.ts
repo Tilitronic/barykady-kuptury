@@ -1,6 +1,11 @@
 /**
  * T-007 — Type scale: single source of truth.
  *
+ * Brand family: GNU FreeSans — owner directive 2026-10-28 (D-57). It replaces
+ * FreeSerif (D-40); the scale values and D-40's real-face rules are unchanged,
+ * only the family name is corrected. A sans-serif face ("шрифт без засічок")
+ * is required for the whole app.
+ *
  * Brandbook anchors (DESIGN_SYSTEM.md §2, brandbook p. 13–14):
  *   display:         64 px (Medium / Bold)  — rendered via REAL faces only
  *   section heading: 34 px (Bold)   — mapped to h2     (D-40: 400/700, no faux
@@ -125,14 +130,16 @@ export const scale: TypeScale = {
 //
 // DESIGN DECISIONS
 // ----------------
-// D-40 (brand typeface → GNU FreeSerif) supersedes review findings A2/A3.
+// D-40 (self-hosting, subsetting, real-face contract; family corrected to GNU
+// FreeSans by D-57 on 2026-10-28) supersedes review findings A2/A3.
 //
 // A3 (superseded): display was 500 (Medium) — a variable-font affordance of
-//   Inter. FreeSerif ships only Regular (400) and Bold (700), so display is
-//   now 400 and achieves dominance through SIZE at 40–64 px, exactly as D-40
-//   prescribes ("display via size, no faux-bold"). The brandbook's own ladder
-//   (BOLD at display sizes) sanctioned Regular display as long as hierarchy
-//   stays readable — the 700 headings below provide the contrast.
+//   Inter. FreeSans ships only Regular (400), Bold (700) and a designed
+//   oblique (400), so display is now 400 and achieves dominance through SIZE
+//   at 40–64 px, exactly as D-40 prescribes ("display via size, no faux-bold").
+//   The brandbook's own ladder (BOLD at display sizes) sanctioned Regular
+//   display as long as hierarchy stays readable — the 700 headings below
+//   provide the contrast.
 //
 // A2 (superseded): h4 was 600 (Semi-bold) to separate it from h3 at the same
 //   nominal size step. 600 has no real face; h4 is now 700 (real Bold) and
@@ -160,7 +167,7 @@ export const lineHeights = {
 
 /**
  * Font-weight tokens.
- * Numeric values matching CSS `font-weight`. D-40: FreeSerif ships exactly
+ * Numeric values matching CSS `font-weight`. D-40/D-57: FreeSans ships exactly
  * two weights — these tokens may only ever be 400 or 700 (machine-gated by
  * scale.test.ts; `font-synthesis: none` forbids synthetic faces).
  */

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""D-40 — Build the self-hosted FreeSerif subset set (hard gate + woff2 convert).
+"""D-57 — Build the self-hosted FreeSans subset set (hard gate + woff2 convert).
 
 WHAT THIS SCRIPT IS
--------------------
-GNU FreeSerif (decision D-40) replaces Inter as the brand typeface. Upstream
-ships TTF/OTF/WOFF1 only, so the redistribution artifacts must be produced
-locally: subset per unicode-range, convert to woff2 (brotli). This script also
-owns the HARD GATE that must pass before any substitution is allowed: the
-brand-critical codepoints (Ukrainian Ґґ Єє Іі Її and the full Polish Latin
-Ext-A set) must exist natively in every source face AND in every generated
-subset that claims their range. A miss is a STOP (exit 2) — no silent
-substitution to a fallback font is permitted.
+------------------
+GNU FreeSans is the brand typeface by owner directive 2026-10-28 (decision
+D-57). It replaces GNU FreeSerif (D-40): only the FAMILY changed — D-40's
+self-hosting, subsetting, licensing and hard-gate rationale all still stand
+unchanged. Upstream ships TTF/OTF/WOFF1 only, so the redistribution artifacts
+must be produced locally: subset per unicode-range, convert to woff2 (brotli).
+This script also owns the HARD GATE that must pass before any substitution is
+allowed: the brand-critical codepoints (Ukrainian Ґґ Єє Іі Її and the full
+Polish Latin Ext-A set) must exist natively in every source face AND in every
+generated subset that claims their range. A miss is a STOP (exit 2) — no
+silent substitution to a fallback font is permitted.
 
 PROVENANCE / LICENSE
 --------------------
@@ -20,7 +22,10 @@ by hash, not by GPG — the accompanying .sig files are not checked here, see
 PROVENANCE.md). License: GPL-3.0-or-later WITH the GNU font-embedding
 exception (NOT OFL). The verbatim license texts and the upstream AUTHORS file
 are redistributed into public/fonts/ by this script, together with a
-PROVENANCE.md carrying hashes, tool pins and rebuild instructions.
+PROVENANCE.md carrying hashes, tool pins and rebuild instructions. The
+license files are family-independent: the same pinned archive supplies them
+for FreeSerif and FreeSans, so they are rewritten byte-identically, never
+re-downloaded from anywhere else.
 
 USAGE
 -----
@@ -45,6 +50,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
@@ -52,21 +58,47 @@ APP_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = APP_ROOT / "public" / "fonts"
 CACHE_DIR = Path(__file__).resolve().parent / ".cache"
 
-# ─── Upstream pin (D-40 provenance) ───────────────────────────────────────────
+# ─── Upstream pin (D-40 provenance, unchanged by D-57) ────────────────────────
 VERSION = "20120503"
 ARCHIVE = "freefont-ttf-20120503.zip"
 URL = f"https://ftp.gnu.org/gnu/freefont/{ARCHIVE}"
 SHA256 = "7c85baf1bf82a1a1845d1322112bc6ca982221b484e3b3925022e25b5cae89af"
 TOOLS = "fonttools==4.67.0 brotli==1.2.0 (uv ephemeral env)"
 
+# ─── Active family (D-57) ─────────────────────────────────────────────────────
+# The build is parameterised by these three values so a future family change
+# (or a second family) cannot fork the pipeline into copy-pasted logic. The
+# shipped shape is fixed at 3 subsets × 3 styles; the family name is what the
+# owner directive changes.
+FAMILY = "FreeSans"
+SLUG = "freesans"
+
+
+@dataclass(frozen=True)
+class Face:
+    """One shipped style: its upstream TTF, CSS weight, and CSS font-style."""
+
+    source: str
+    weight: str
+    style: str
+
+
+# output-face-name -> upstream TTF. Weights/styles are the REAL faces only.
+# "oblique" is the designed FreeSans Oblique outline, declared under
+# font-style: italic in typography.css so <em> (reader + richText) and the
+# card fallback styles keep working without a synthesized slant — synthesis is
+# never acceptable (font-synthesis: none on body).
 FACES = {
-    # output-face-name -> upstream TTF; weights/styles are the REAL faces only.
-    # italic ships because <em> (reader + richText) and five card fallback
-    # styles use font-style: italic — synthesis is never acceptable.
-    "normal": ("FreeSerif.ttf", "400"),
-    "bold": ("FreeSerifBold.ttf", "700"),
-    "italic": ("FreeSerifItalic.ttf", "400"),
+    "normal": Face("FreeSans.ttf", "400", "normal"),
+    "bold": Face("FreeSansBold.ttf", "700", "normal"),
+    "oblique": Face("FreeSansOblique.ttf", "400", "italic"),
 }
+
+# Extracted for provenance/audit but deliberately NOT shipped: the shipped
+# 3-style shape has no separate bold-oblique file, so bold italic resolves to
+# the real 400 oblique instead of a fake 700 slant. Keeping the source in the
+# extraction set documents that the upstream face exists and was considered.
+EXTRA_SOURCES = {"FreeSansBoldOblique.ttf"}
 
 # ─── Subset ranges ────────────────────────────────────────────────────────────
 # Verbatim from the former Inter unicode-ranges (latin / latin-ext / cyrillic);
@@ -167,17 +199,14 @@ def ensure_source_zip() -> Path:
 
 def extract_zip(zpath: Path) -> Path:
     """Extract only the files the build needs (fonts + license inputs)."""
-    keep = {
-        "FreeSerif.ttf",
-        "FreeSerifBold.ttf",
-        "FreeSerifItalic.ttf",
+    keep = {face.source for face in FACES.values()} | EXTRA_SOURCES | {
         "COPYING",
         "README",
         "AUTHORS",
     }
     dest = CACHE_DIR / "extracted"
     font_dir = dest / f"freefont-{VERSION}"
-    if not (font_dir / "FreeSerif.ttf").exists():
+    if not (font_dir / FACES["normal"].source).exists():
         font_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zpath) as zf:
             for member in zf.namelist():
@@ -196,8 +225,8 @@ def load_cmap(path: Path) -> dict:
 def gate_sources(font_dir: Path) -> None:
     """Hard gate #1: every required codepoint exists natively in every face."""
     failed = False
-    for face, (fname, _w) in FACES.items():
-        cmap = load_cmap(font_dir / fname)
+    for face, spec in FACES.items():
+        cmap = load_cmap(font_dir / spec.source)
         missing = [f"U+{cp:04X} {lbl}" for cp, lbl in sorted(HARD.items()) if cp not in cmap]
         if missing:
             failed = True
@@ -206,7 +235,7 @@ def gate_sources(font_dir: Path) -> None:
             print(f"GATE PASS [{face}]: {len(HARD)} brand codepoints native")
     if failed:
         print(
-            "\nSTOP (D-40): FreeSerif lacks brand glyphs. Do not substitute "
+            f"\nSTOP (D-57): {FAMILY} lacks brand glyphs. Do not substitute "
             "silently — report and pick a different source face.",
             file=sys.stderr,
         )
@@ -220,16 +249,16 @@ def build_subsets(font_dir: Path) -> list[Path]:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     outputs: list[Path] = []
-    for face, (fname, _w) in FACES.items():
+    for face, spec in FACES.items():
         for subset_name, ranges in RANGES.items():
-            out = OUT_DIR / f"freeserif-{subset_name}-{face}.woff2"
+            out = OUT_DIR / f"{SLUG}-{subset_name}-{face}.woff2"
             opts = subset.Options()
             opts.flavor = "woff2"
             opts.layout_features = LAYOUT_FEATURES
             opts.name_IDs = ["*"]
             subsetter = subset.Subsetter(opts)
             subsetter.populate(unicodes=sorted(parse_ranges(ranges)))
-            tt = TTFont(font_dir / fname)
+            tt = TTFont(font_dir / spec.source)
             subsetter.subset(tt)
             tt.save(out)
             outputs.append(out)
@@ -242,8 +271,9 @@ def gate_outputs(outputs: list[Path]) -> None:
     browser will therefore never consult any other face for them, so a glyph
     lost to subsetting becomes a silent per-glyph fallback."""
     failed = False
+    pattern = rf"{SLUG}-(latin|latin-ext|cyrillic)-({'|'.join(FACES)})\.woff2"
     for out in outputs:
-        m = re.fullmatch(r"freeserif-(latin|latin-ext|cyrillic)-(normal|bold|italic)\.woff2", out.name)
+        m = re.fullmatch(pattern, out.name)
         assert m
         subset_name, face = m.groups()
         routed = parse_ranges(RANGES[subset_name]) & set(HARD)
@@ -253,16 +283,22 @@ def gate_outputs(outputs: list[Path]) -> None:
             failed = True
             print(f"GATE FAIL [{out.name}]: {missing}", file=sys.stderr)
     if failed:
-        print("\nSTOP (D-40): subsetting dropped brand glyphs.", file=sys.stderr)
+        print("\nSTOP (D-57): subsetting dropped brand glyphs.", file=sys.stderr)
         sys.exit(2)
     print(f"GATE PASS [outputs]: {len(outputs)} woff2 subsets route all brand codepoints")
 
 
 def ship_license(font_dir: Path, outputs: list[Path]) -> None:
-    """Replace the Inter artifacts: license texts, provenance, remove woff2s/OFL."""
-    for old in OUT_DIR.glob("inter-*.woff2"):
-        old.unlink()
-        print(f"removed {old.name}")
+    """Publish license/provenance and remove superseded binaries.
+
+    The removals run only after gate_outputs() passed, so the nine new woff2
+    files exist and verified before the old FreeSerif (and Inter) files
+    disappear — a failed gate never leaves the site without a typeface.
+    """
+    for pattern in ("inter-*.woff2", "freeserif-*.woff2"):
+        for old in OUT_DIR.glob(pattern):
+            old.unlink()
+            print(f"removed {old.name}")
     ofl = OUT_DIR / "OFL.txt"
     if ofl.exists():
         ofl.unlink()
@@ -293,15 +329,24 @@ def ship_license(font_dir: Path, outputs: list[Path]) -> None:
     sizes = "\n".join(
         f"| `{p.name}` | {p.stat().st_size:,} B | {sha256(p)} |" for p in sorted(outputs)
     )
+    faces_used = "\n".join(
+        f"  - {spec.source} (weight {spec.weight}, declared as "
+        f"font-style: {spec.style})"
+        for spec in FACES.values()
+    )
     (OUT_DIR / "PROVENANCE.md").write_text(
-        f"""# FreeSerif provenance & license (D-40)
+        f"""# {FAMILY} provenance & license (D-57)
 
 Acquired {date.today().isoformat()} by `scripts/build-fonts.sh`
 (`scripts/fonts/build_freefont.py`). Rebuild: `pnpm fonts:build`.
 
+D-57 (owner directive 2026-10-28) changed only the font family: {FAMILY}
+replaces FreeSerif. D-40's self-hosting, subsetting, licensing and hard-gate
+rationale is retained unchanged.
+
 ## Upstream
 
-- Project: GNU FreeFont (FreeSerif family), https://www.gnu.org/software/freefont/
+- Project: GNU FreeFont ({FAMILY} family), https://www.gnu.org/software/freefont/
 - Artifact: `{ARCHIVE}`
 - URL: {URL}
 - SHA-256: `{SHA256}`
@@ -309,9 +354,14 @@ Acquired {date.today().isoformat()} by `scripts/build-fonts.sh`
   directory also carries `.sig` detached signatures; GPG verification was not
   performed in this lane — recorded as a gap, hash + TLS fetch are the
   integrity control here.)
-- Faces used: FreeSerif.ttf (weight 400), FreeSerifBold.ttf (700),
-  FreeSerifItalic.ttf (400 italic). FreeSerif ships no intermediate weights —
-  type tokens are therefore restricted to 400/700 (no faux-bold, D-40).
+- Faces used:
+{faces_used}
+- {FAMILY} ships no intermediate weights — type tokens are therefore
+  restricted to 400/700 (no faux-bold, D-40). The oblique is a designed
+  outline declared under `font-style: italic`, never a synthesized slant.
+  `FreeSansBoldOblique.ttf` exists upstream but is not part of the shipped
+  3-style shape; bold italic resolves to the real 400 oblique without
+  synthesis.
 
 ## License
 
@@ -320,6 +370,10 @@ GPL-3.0-or-later **with the GNU font-embedding exception** (not OFL):
 - `GPL-3.0.txt` — full license text, verbatim from the upstream archive
 - `GNU-FONT-EMBEDDING-EXCEPTION.txt` — the exception notice, verbatim excerpt
 - `AUTHORS.txt` — upstream author list, verbatim
+
+The license texts are family-independent and come from the same pinned
+archive; they are rewritten byte-identically, never re-downloaded from a
+different source.
 
 The distributed binaries are **subsets** (unaltered glyph outlines restricted
 to the unicode ranges below) produced for web use — covered by the exception

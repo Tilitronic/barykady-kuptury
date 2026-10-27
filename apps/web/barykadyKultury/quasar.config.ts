@@ -28,7 +28,7 @@ export default defineConfig(ctx => {
       // 'eva-icons',
       // 'themify',
       // 'line-awesome',
-      // T-007/D-40: roboto-font removed — GNU FreeSerif is self-hosted via
+      // T-007/D-57: roboto-font removed — GNU FreeSans is self-hosted via
       // public/fonts/ (pnpm fonts:build) and declared in src/css/typography.css;
       // the Quasar stack is overridden in src/css/quasar.variables.scss.
       // T-044/F4b: material-icons removed — the app uses project SVGs and

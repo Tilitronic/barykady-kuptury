@@ -1,16 +1,22 @@
 /**
- * D-40 — Typography: self-hosted GNU FreeSerif + fluid type scale
- * ==================================================================
+ * D-57 — Typography: self-hosted GNU FreeSans + fluid type scale
+ * =================================================================
  *
- * BRAND TYPEFACE (decision D-40, supersedes the brandbook's Inter §2.5)
- * ---------------------------------------------------------------------
- * GNU FreeSerif (FreeFont 20120503) is the brand typeface. FreeSerif ships
- * three real faces used here — Regular (400), Bold (700) and true Italic
- * (400) — and NO variable weight axis, NO Medium/Semi-bold. Every weight
- * token below must therefore name a face that actually exists; hierarchy is
- * built with size and leading, not with intermediate weights (no faux-bold).
- * Italic is shipped as a real face because <em> (reader + richText) and the
- * card fallback styles use it — synthesis is never acceptable.
+ * BRAND TYPEFACE (owner directive 2026-10-28, decision D-57)
+ * ----------------------------------------------------------
+ * GNU FreeSans (FreeFont 20120503) is the brand typeface. The owner directive
+ * requires a sans-serif face ("шрифт без засічок") for the whole app and
+ * supersedes D-40's family choice; D-40's self-hosting, subsetting, licensing
+ * and hard-gate rationale still stands unchanged. FreeSans ships three real
+ * faces used here — Regular (400), Bold (700) and a DESIGNED Oblique (400) —
+ * and NO variable weight axis, NO Medium/Semi-bold. Every weight token below
+ * must therefore name a face that actually exists; hierarchy is built with
+ * size and leading, not with intermediate weights (no faux-bold).
+ *
+ * The oblique is declared under `font-style: italic` (see §1) because <em>
+ * (reader + richText) and the card fallback styles request italic. These are
+ * the designed oblique outlines, never a browser-synthesized slant — the
+ * `font-synthesis: none` guard on body makes that mechanically true.
  *
  * FONT LOADING STRATEGY
  * ---------------------
@@ -21,8 +27,8 @@
  * verifies its sha256, enforces the hard codepoint gate (Ґґ Єє Іі Її + the
  * full Polish set must be native in every face AND survive subsetting in the
  * subset that claims their range), subsets per unicode-range and converts
- * TTF → woff2 (fonttools + brotli; upstream ships woff1 only). A gate failure
- * stops the build — silent substitution is forbidden.
+ * TTF → woff2 (fonttools + brotli; upstream ships TTF/OTF/WOFF1 only). A gate
+ * failure stops the build — silent substitution is forbidden.
  *
  * WHY stable public/ paths over bundler-managed assets:
  *   A <link rel="preload"> must reference the exact URL the CSS will request.
@@ -30,7 +36,7 @@
  *   keep the preload href and the CSS src identical at all times — zero
  *   chance of a preload/load mismatch.
  *
- * SUBSETS INCLUDED (3, per D-40)
+ * SUBSETS INCLUDED (3, per D-40 — the D-57 family change does not alter them)
  * ------------------------------
  *   latin       — ASCII + common Western European, Polish ó/Ó, punctuation, €
  *   latin-ext   — Polish Latin Ext-A diacritics: ą ć ę ł ń ś ź ż + capitals
@@ -42,7 +48,7 @@
  * dropped with Inter — the brand languages never used it.
  *
  * Each @font-face has font-display: swap so text renders immediately in the
- * fallback stack; FreeSerif swaps in when downloaded.
+ * fallback stack; FreeSans swaps in when downloaded.
  *
  * CSP NOTE
  * --------
@@ -54,7 +60,7 @@
  * -------------------------------------------------------
  * All CSS custom properties for font sizes, weights, line-heights and the
  * prose measure are HAND-MIRRORED from src/shared/typography/scale.ts and
- * machine-gated by scale.test.ts (including the D-40 real-face weight
+ * machine-gated by scale.test.ts (including the D-40/D-57 real-face weight
  * invariants and the 9-face / unicode-range structure asserted below).
  * unicode-range values here are mirrored 1:1 by the RANGES table in
  * scripts/fonts/build_freefont.py — if you edit one, edit the other; the
@@ -62,7 +68,7 @@
  *
  * LICENSE
  * -------
- * The FreeSerif binaries redistributed in public/fonts/ are licensed under
+ * The FreeSans binaries redistributed in public/fonts/ are licensed under
  * GPL-3.0-or-later WITH the GNU font-embedding exception (NOT OFL). The
  * verbatim license texts, upstream AUTHORS file and a sha256 provenance note
  * ship alongside the binaries: public/fonts/GPL-3.0.txt,
@@ -71,18 +77,18 @@
  */
 
 /* ==========================================================================
-   1. @font-face — GNU FreeSerif (self-hosted woff2, stable paths, D-40)
+   1. @font-face — GNU FreeSans (self-hosted woff2, stable paths, D-57)
    ========================================================================== */
 
 /* --- normal (Regular 400) --------------------------------------------------- */
 
 /* latin: ASCII + common Western European + Polish ó/Ó (preloaded subset) ------ */
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-latin-normal.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-normal.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -91,11 +97,11 @@
 
 /* latin-ext: Polish diacritics (ą ć ę ł ń ś ź ż + capitals live here) --------- */
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-latin-ext-normal.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-ext-normal.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -104,22 +110,22 @@
 
 /* cyrillic: Ukrainian core incl. Ґ ґ (U+0490-0491), Єє Іі Її (U+0400-045F) ---- */
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-cyrillic-normal.woff2") format("woff2");
+  src: url("/fonts/freesans-cyrillic-normal.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
-/* --- bold (real Bold 700 — the only bold FreeSerif offers) ------------------ */
+/* --- bold (real Bold 700 — the only bold FreeSans offers) ------------------ */
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url("/fonts/freeserif-latin-bold.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-bold.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -127,11 +133,11 @@
 }
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url("/fonts/freeserif-latin-ext-bold.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-ext-bold.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -139,22 +145,28 @@
 }
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url("/fonts/freeserif-cyrillic-bold.woff2") format("woff2");
+  src: url("/fonts/freesans-cyrillic-bold.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
-/* --- italic (true FreeSerif Italic — <em> + card fallbacks; never synthesized) */
+/* --- italic (designed FreeSans Oblique — <em> + card fallbacks; never synthesized)
+ *
+ * These files are the upstream FreeSansOblique outlines, not a slanted Roman.
+ * They are declared under `font-style: italic` (not `oblique`) so existing
+ * <em>/italic text matches them unchanged. The browser must never synthesize
+ * the slant; `font-synthesis: none` on body enforces that.
+ * -------------------------------------------------------------------------- */
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: italic;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-latin-italic.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-oblique.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -162,11 +174,11 @@
 }
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: italic;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-latin-ext-italic.woff2") format("woff2");
+  src: url("/fonts/freesans-latin-ext-oblique.woff2") format("woff2");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
     U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
@@ -174,11 +186,11 @@
 }
 
 @font-face {
-  font-family: "FreeSerif";
+  font-family: "FreeSans";
   font-style: italic;
   font-display: swap;
   font-weight: 400;
-  src: url("/fonts/freeserif-cyrillic-italic.woff2") format("woff2");
+  src: url("/fonts/freesans-cyrillic-oblique.woff2") format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -193,14 +205,23 @@
   /* --- Font family -------------------------------------------------------- */
 
   /**
-   * Body stack. "FreeSerif" (the brand face) first, Georgia as the closest
-   * high-quality serif fallback during the swap window, generic serif last.
+   * Body stack. "FreeSans" (the brand face, owner directive 2026-10-28 / D-57)
+   * first, then a system sans stack for the swap window and any glyph the
+   * subsets do not claim. WHY a sans fallback: D-57 requires the whole app to
+   * render without serifs ("шрифт без засічок"); leaving Georgia here would
+   * flash a serif face and silently violate the directive on fallback glyphs.
    *
-   * The token KEEPS the name `--font-family-sans` (D-40): it is the site's
-   * primary-text token, not a literal serif/sans classification — renaming it
-   * would churn every consumer for zero behavior change.
+   * The token KEEPS the name `--font-family-sans`: it is the site's
+   * primary-text token and renaming it would churn every consumer for zero
+   * behavior change. D-57 makes the name literally accurate again.
+   *
+   * Keep identical to $typography-font-family in quasar.variables.scss —
+   * Quasar's base typography uses that Sass value everywhere the app's body
+   * rule does not reach.
    */
-  --font-family-sans: "FreeSerif", Georgia, serif;
+  --font-family-sans:
+    "FreeSans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
 
   /* --- Font sizes (fluid) ------------------------------------------------- */
   /*
@@ -252,9 +273,9 @@
   /* --- Font weights ------------------------------------------------------- */
 
   /**
-   * D-40 REAL-FACE CONTRACT: FreeSerif ships only 400 and 700. Every token
-   * below must name one of those two values (scale.test.ts gates it) — an
-   * intermediate value would be a lie about what the browser renders, and
+   * D-40/D-57 REAL-FACE CONTRACT: FreeSans ships only 400 and 700. Every
+   * token below must name one of those two values (scale.test.ts gates it) —
+   * an intermediate value would be a lie about what the browser renders, and
    * `font-synthesis: none` on <body> forbids synthetic weights anyway.
    *
    * display: 400 (real Regular) — at 40–64 px the face achieves dominance
@@ -264,9 +285,10 @@
    *
    * heading (h1–h3): 700 (real Bold) — brandbook anchor for section headings.
    *
-   * h4: 700 (real Bold) — D-40 supersedes the old Semi-bold (600) token, a
-   *   face FreeSerif does not ship. h3 (18–24 px) vs h4 (16–20 px) now
-   *   separate by SIZE + leading rather than by a fake weight step.
+   * h4: 700 (real Bold) — D-40 (still in force) supersedes the old Semi-bold
+   *   (600) token, a face FreeSans does not ship. h3 (18–24 px) vs h4
+   *   (16–20 px) now separate by SIZE + leading rather than by a fake weight
+   *   step.
    *
    * body / small: 400 (Regular) — brandbook anchors.
    */
@@ -289,9 +311,9 @@
 }
 
 /* ==========================================================================
-   3. Global baseline — apply FreeSerif to the document
+   3. Global baseline — apply FreeSans to the document
    ==========================================================================
-   Setting font-family on body ensures Quasar components inherit FreeSerif.
+   Setting font-family on body ensures Quasar components inherit FreeSans.
    Font-size and line-height use the body tokens as the root values.
    ========================================================================== */
 
@@ -307,12 +329,13 @@ body {
    */
   background-color: var(--color-background);
   /*
-   * D-40 synthesis guard: only REAL faces may render. If a future token or
-   * component requests a weight/style FreeSerif lacks (Medium 500, Semi-bold
-   * 600, oblique), the browser must degrade to the nearest real face instead
-   * of faking bold via stroke or slanting Roman glyphs (scale.test.ts pins
-   * the tokens to {400, 700} in normal + true italic, so this guard should
-   * never be hit — it exists to make a regression loud, not silent).
+   * D-40/D-57 synthesis guard: only REAL outlines may render. If a future
+   * token or component requests a weight/style FreeSans lacks (Medium 500,
+   * Semi-bold 600, bold-oblique 700), the browser must degrade to the nearest
+   * real face instead of faking bold via stroke or slanting Roman glyphs.
+   * scale.test.ts pins the tokens to {400, 700} in normal + the designed
+   * oblique, so this guard should never be hit — it exists to make a
+   * regression loud, not silent.
    */
   font-synthesis: none;
   font-feature-settings:
