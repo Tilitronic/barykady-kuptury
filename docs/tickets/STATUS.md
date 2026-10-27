@@ -60,6 +60,9 @@ Updated by the orchestrator at every state change. `done` requires an independen
 - Project attachments: `project_attachments` + RLS + atomic RPC + data modules (`c6da501`), public section hidden when empty and an admin label/link editor that saves after the project exists (`df8365c`).
 - Footer carries a quiet admin sign-in link (`0cba20f`); `pnpm dev` now starts the mocked calendar (`ad1ef7a`); demo seed holds 14 projects with idempotency proof (`df68b56`).
 - Deployment + Google Calendar runbooks (`13e1919`, `4172bca`); security hardening in T-050.
+- Featured projects now render as a shared 5-slot carousel (featured by rank, filled with recent published), upcoming events use the same carousel and the section is absent when empty, and every event card carries an add-to-calendar link (`f320295`, `90d1529`). Horizontal-overflow regressions at 320/360/640 px were fixed at the root: slotted cards needed `position: relative` so their SR-only absolute spans scroll inside the rail.
+- Cleanups: dead `featuredProjects()` and unused `home.eventsEmpty` retired (`110079b`).
+- **Final gate:** `scripts/ci-local.sh` **8/8 PASS** at `90d1529` — 181 files / 1761 unit tests, 290 E2E, real pgTAP, production build.
 - **Open owner decision:** PRD §6 still lists publication admin as MVP while D-54 parks it for the next release.
 
 **Release scope changes (2026-10-26):**
