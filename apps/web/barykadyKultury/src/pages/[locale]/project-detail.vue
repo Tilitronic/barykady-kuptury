@@ -48,6 +48,14 @@
       :project="project"
       :locale="currentLocale"
     />
+
+    <!--
+      Supplementary attachments section (UI LANE): it renders below the body
+      and hides itself entirely when the set is empty or the read failed —
+      no heading, no placeholder, no error block. The rules live inside the
+      component so every host gets the same behaviour.
+    -->
+    <ProjectAttachments v-if="project" :project-id="project.id" />
   </article>
 </template>
 
@@ -56,6 +64,7 @@ import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import ProjectAttachments from "@/components/projects/ProjectAttachments.vue";
 import ProjectDetailBody from "@/components/projects/ProjectDetailBody.vue";
 import type { ProjectSummaryView } from "@/features/projects/useProjects";
 import { useProject } from "@/features/projects/useProjects";

@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { checkA11y } from "./support/a11y";
+import { expectNoHorizontalOverflow } from "./support/journey-fixtures";
 import { mockSupabaseRest } from "./support/mocks";
 import { test } from "./support/network-guard";
 
@@ -102,6 +103,41 @@ async function gotoWithProjects(
 ): Promise<void> {
   await mockSupabaseRest(page, { responses: { projects } });
 }
+
+/* ── Attachments (UI LANE) ──────────────────────────────────────────────────
+ * The detail reads `project_attachments` ordered by (sort_order, created_at)
+ * and hides the section entirely when the set is empty or unreadable. The
+ * foreign-project row proves the read is scoped to the displayed project —
+ * `mockSupabaseRest` applies the `eq` filter like PostgREST does.
+ */
+const WORKSHOP_ID = "00000000-0000-4000-8000-000000000201";
+const ATTACHMENT_LABEL_SENTINEL = "Project report";
+const ATTACHMENTS_FIXTURE = [
+  {
+    id: "e2e-attachment-1",
+    project_id: WORKSHOP_ID,
+    label: ATTACHMENT_LABEL_SENTINEL,
+    url: "https://drive.google.com/file/d/e2e-report",
+    sort_order: 1,
+    created_at: "2026-02-01T00:00:00Z"
+  },
+  {
+    id: "e2e-attachment-2",
+    project_id: WORKSHOP_ID,
+    label: "Photo gallery",
+    url: "https://drive.google.com/drive/folders/e2e-gallery",
+    sort_order: 2,
+    created_at: "2026-02-01T00:00:00Z"
+  },
+  {
+    id: "e2e-attachment-3",
+    project_id: "00000000-0000-4000-8000-000000000299",
+    label: "Foreign attachment",
+    url: "https://drive.google.com/file/d/foreign",
+    sort_order: 1,
+    created_at: "2026-02-01T00:00:00Z"
+  }
+];
 
 /** Fails on serious findings too, beyond the helper's critical-only default. */
 async function expectNoSeriousViolations(page: Page): Promise<void> {
@@ -286,5 +322,85 @@ test.describe("projects", () => {
 
     await expect(page).toHaveURL(/\/en\/projects\/sample-community-workshop$/);
     await expect(page.getByText("EN-PROJECT body.")).toBeVisible();
+  });
+
+  test("renders attachments as ordered safe new-tab links", async ({
+    page
+  }) => {
+    await mockSupabaseRest(page, {
+      responses: {
+        projects: PROJECTS_FIXTURE,
+        project_attachments: ATTACHMENTS_FIXTURE
+      }
+    });
+    await page.goto("/en/projects/sample-community-workshop");
+
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Attachments" })
+    ).toBeVisible();
+
+    const links = page.locator(".project-attachments__link");
+    await expect(links).toHaveCount(2);
+    await expect(links.first()).toContainText(ATTACHMENT_LABEL_SENTINEL);
+    await expect(links.first()).toHaveAttribute(
+      "href",
+      "https://drive.google.com/file/d/e2e-report"
+    );
+    for (const index of [0, 1]) {
+      await expect(links.nth(index)).toHaveAttribute("target", "_blank");
+      await expect(links.nth(index)).toHaveAttribute(
+        "rel",
+        "noopener noreferrer"
+      );
+    }
+    await expect(links.nth(1)).toContainText("Photo gallery");
+
+    // The new-tab promise is in the accessible name, not only in the icon.
+    await expect(page.locator(".project-attachments__new-tab")).toHaveCount(2);
+
+    // The read is scoped to the displayed project (PostgREST `eq`).
+    await expect(page.locator("body")).not.toContainText("Foreign attachment");
+
+    await expectNoSeriousViolations(page);
+  });
+
+  test("omits the attachments heading entirely when the project has none", async ({
+    page
+  }) => {
+    await gotoWithProjects(page);
+    await page.goto("/en/projects/sample-community-workshop");
+
+    await expect(
+      page.getByRole("heading", { name: "Attachments" })
+    ).toHaveCount(0);
+    await expect(page.locator(".project-attachments")).toHaveCount(0);
+  });
+
+  test.describe("attachments reflow at 320 px", () => {
+    test.use({ viewport: { width: 320, height: 640 } });
+
+    test("a long single-word attachment label wraps without horizontal overflow", async ({
+      page
+    }) => {
+      await mockSupabaseRest(page, {
+        responses: {
+          projects: PROJECTS_FIXTURE,
+          project_attachments: [
+            {
+              id: "e2e-attachment-long",
+              project_id: WORKSHOP_ID,
+              label: "Raport".repeat(20),
+              url: "https://drive.google.com/file/d/long",
+              sort_order: 1,
+              created_at: "2026-02-01T00:00:00Z"
+            }
+          ]
+        }
+      });
+      await page.goto("/en/projects/sample-community-workshop");
+
+      await expect(page.locator(".project-attachments__link")).toBeVisible();
+      await expectNoHorizontalOverflow(page, "attachments @320");
+    });
   });
 });

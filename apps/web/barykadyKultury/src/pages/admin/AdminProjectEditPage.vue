@@ -120,6 +120,20 @@
             {{ t("admin.projects.fields.coverCurrent") }}
           </p>
         </div>
+
+        <!--
+          Attachment editor directly under the cover field (requirement 2).
+          Rows live here, not in `values`: the set is saved as its own atomic
+          RPC AFTER the project row, so the project form validation never has
+          to know about it (and vice versa).
+        -->
+        <ProjectAttachmentsEditor
+          ref="attachmentsEditor"
+          v-model="attachmentRows"
+          class="admin-project-edit__attachments"
+          :disable="pending !== null"
+          :load-failed="attachmentsLoadFailed"
+        />
       </template>
 
       <!-- ── Per-locale tabs ─────────────────────────────────────────────── -->
@@ -316,6 +330,12 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
 import AdminSubmitShell from "@/components/admin/AdminSubmitShell.vue";
+import ProjectAttachmentsEditor from "@/components/admin/ProjectAttachmentsEditor.vue";
+import {
+  attachmentFingerprint,
+  createAttachmentRow,
+  type AttachmentRow
+} from "@/components/admin/attachmentRows";
 import TranslationStatus from "@/components/admin/TranslationStatus.vue";
 import {
   BkBanner,
@@ -340,6 +360,7 @@ import {
   unpublishProject,
   type AdminProject
 } from "@/features/admin/projects/api";
+import { setProjectAttachments } from "@/features/admin/projects/attachmentsApi";
 import { PROJECT_COMPLETENESS_LABELS } from "@/features/admin/projects/completeness";
 import type { LocaleCompleteness } from "@/features/admin/shared/completeness";
 import {
@@ -350,6 +371,8 @@ import {
   type ProjectFormErrors,
   type ProjectFormValues
 } from "@/features/admin/projects/projectForm";
+import { normalizeAttachments } from "@/features/projects/attachmentRules";
+import { listProjectAttachments } from "@/features/projects/attachments";
 import { SUPABASE_CLIENT_KEY } from "@/features/content/supabaseInjection";
 import { PUBLIC_MEDIA_BUCKET } from "@/features/files/buckets";
 import { useUpload } from "@/features/files/useUpload";
@@ -404,6 +427,21 @@ const coverFile = ref<File | null>(null);
 // the file the user just chose.
 const coverRejected = ref(false);
 const deleteOpen = ref(false);
+
+/**
+ * The editable attachment set plus the fingerprint of the set as it was
+ * READ from the server. A save writes only when the two differ:
+ * `set_project_attachments_v1` is an atomic full replacement, so sending an
+ * unchanged set is a pointless write — and sending anything at all over an
+ * unknown baseline could delete links the admin never saw (hence
+ * `attachmentsLoadFailed` also skips the write entirely).
+ */
+const attachmentRows = ref<AttachmentRow[]>([]);
+const attachmentBaseline = ref(attachmentFingerprint([]));
+const attachmentsLoadFailed = ref(false);
+const attachmentsEditor = ref<InstanceType<
+  typeof ProjectAttachmentsEditor
+> | null>(null);
 
 /**
  * Shared T-029 upload seam. Cover uploads previously lived in
@@ -518,6 +556,7 @@ async function load(): Promise<void> {
   if (isNew.value) {
     values.value = emptyProjectForm();
     coverRejected.value = false;
+    await loadAttachments(null);
     loading.value = false;
     return;
   }
@@ -532,7 +571,40 @@ async function load(): Promise<void> {
   existing.value = result.project;
   values.value = toFormValues(result.project);
   coverRejected.value = false;
+  await loadAttachments(projectId.value);
   loading.value = false;
+}
+
+/**
+ * WHY attachments load separately from the project row: the project read is
+ * the editor's contract, the attachment set is supplementary. A failed read
+ * must not break project editing — it only locks the attachment editor,
+ * because replacing an unknown set via the atomic RPC could silently delete
+ * links the admin never saw. The admin RLS policy (select_admin) reads draft
+ * projects too, so the same public data module serves both surfaces.
+ */
+async function loadAttachments(id: string | null): Promise<void> {
+  if (id === null) {
+    attachmentRows.value = [];
+    attachmentsLoadFailed.value = false;
+    attachmentBaseline.value = attachmentFingerprint([]);
+    return;
+  }
+
+  const result = await listProjectAttachments(client.value, id);
+  if (result.kind === "unavailable") {
+    attachmentRows.value = [];
+    attachmentsLoadFailed.value = true;
+    attachmentBaseline.value = attachmentFingerprint([]);
+    return;
+  }
+
+  const items = result.kind === "ok" ? result.items : [];
+  attachmentRows.value = items.map(item =>
+    createAttachmentRow(item.label, item.url)
+  );
+  attachmentsLoadFailed.value = false;
+  attachmentBaseline.value = attachmentFingerprint(attachmentRows.value);
 }
 
 function onCoverChange(value: File | FileList | File[] | null): void {
@@ -642,6 +714,18 @@ async function submit(kind: "save" | "publish"): Promise<void> {
     return;
   }
 
+  // WHY the attachment set is checked BEFORE any write: the shared rule
+  // module (attachmentRules) is the only validator — the same code path the
+  // RPC enforces — so a row the database would refuse never opens a save
+  // that strands half the work. The editor highlights the offending field
+  // live; this gate just refuses the submit and moves focus there.
+  const attachmentCheck = normalizeAttachments(attachmentRows.value);
+  if (!attachmentCheck.ok) {
+    setStatusMessage(t("admin.projects.fields.attachmentInvalid"), "error");
+    attachmentsEditor.value?.focusFirstInvalid();
+    return;
+  }
+
   pending.value = kind;
 
   try {
@@ -702,6 +786,48 @@ async function submit(kind: "save" | "publish"): Promise<void> {
     // A replaced cover is unreachable once the row points at the new object.
     if (uploadedCover !== null && previousCover !== null) {
       await coverUpload.remove(previousCover);
+    }
+
+    // WHY attachments save AFTER the project row: a brand-new project has no
+    // id until `saveProject` resolves, and the attachment RPC replaces the
+    // set FOR that id — so this ordering is forced by the data model, not a
+    // style choice. The write is skipped when the set is unchanged (atomic
+    // full replacement of identical rows would be a pointless write), and it
+    // runs BEFORE any publish flip so a failed attachment save can never
+    // leave a half-intended project public without the links just edited.
+    if (
+      !attachmentsLoadFailed.value &&
+      attachmentFingerprint(attachmentRows.value) !== attachmentBaseline.value
+    ) {
+      const attached = await setProjectAttachments(
+        client.value,
+        saved.id,
+        attachmentRows.value
+      );
+      if (!attached.ok) {
+        // The project row IS persisted; for a new project the editor must
+        // still move onto that id, or the next Save would CREATE A SECOND
+        // project instead of retrying this one's attachments.
+        if (isNew.value) {
+          await router.replace(
+            `/${currentLocale.value}/admin/projects/${saved.id}`
+          );
+        }
+        // WHY the form does not show "saved": the attachment half failed, so
+        // claiming full success would be a fake state. The committed i18n
+        // vocabulary (327017a) carries no attachments-specific save-failure
+        // copy, so a rejected payload maps to the field guidance and a
+        // transport failure to the closest existing save error — the
+        // smallest safe choice, and the retry is harmless because both the
+        // project save and the attachment RPC are idempotent replacements.
+        setStatusMessage(
+          attached.code === "invalid"
+            ? t("admin.projects.fields.attachmentInvalid")
+            : t("admin.projects.errors.saveFailed"),
+          "error"
+        );
+        return;
+      }
     }
 
     if (kind === "publish") {
@@ -847,6 +973,12 @@ onMounted(load);
   margin: 0.25rem 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
+}
+
+/* Separates the attachment editor from the cover block inside the shell's
+   extra slot (the slot itself is a plain wrapper with no rhythm of its own). */
+.admin-project-edit__attachments {
+  margin-block-start: 1rem;
 }
 
 .admin-project-edit__section-title {

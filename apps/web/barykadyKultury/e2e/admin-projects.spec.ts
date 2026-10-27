@@ -371,4 +371,140 @@ test.describe("admin projects", () => {
     expect(response).toEqual({ status: 400, code: "23514" });
     expect(store).toEqual(before);
   });
+
+  /**
+   * UI LANE — the attachment editor's save contract, end to end:
+   *   1. the project row is saved BEFORE the attachment RPC (a new project
+   *      has no id until then — the RPC is keyed by that id);
+   *   2. editing one label re-REPLACES the whole set (atomic RPC);
+   *   3. the published detail shows the links in order with the safe-window
+   *      attributes, read through the store's public handler.
+   */
+  test("attachments save after the project, replace atomically, and appear publicly", async ({
+    page,
+    browser
+  }) => {
+    await mockSupabaseAuth(page, { user: ADMIN_AUTH_USER });
+    const store = createProjectStore();
+    await mockProjectApi(page, store);
+
+    await signInAsAdmin(page);
+
+    await page.goto("/en/admin/projects/new");
+    await page.getByTestId("project-slug").fill("e2e-attachments-project");
+    await page.getByTestId("project-title").fill("Attachments Journey");
+    await page.getByTestId("project-summary").fill("Summary.");
+    await page.getByTestId("project-body").fill("Body.");
+
+    await page.getByTestId("attachment-add").click();
+    await page.getByTestId("attachment-label").nth(0).fill("Field guide");
+    await page
+      .getByTestId("attachment-url")
+      .nth(0)
+      .fill("https://drive.google.com/file/d/guide");
+    await page.getByTestId("attachment-add").click();
+    await page.getByTestId("attachment-label").nth(1).fill("Results");
+    await page
+      .getByTestId("attachment-url")
+      .nth(1)
+      .fill("https://drive.google.com/file/d/results");
+
+    await page.getByTestId("project-save").click();
+    await expect(page.getByTestId("project-status-message")).toHaveText(
+      "Draft saved."
+    );
+
+    const projectId = page.url().split("/").pop() ?? "";
+
+    // Save ORDER: the attachment RPC must follow the project save.
+    const saveIndex = store.requests.indexOf("save_project_v1");
+    const attachIndex = store.requests.indexOf("set_project_attachments_v1");
+    expect(saveIndex).toBeGreaterThanOrEqual(0);
+    expect(attachIndex).toBeGreaterThan(saveIndex);
+    expect(
+      store.attachments
+        .filter(row => row.project_id === projectId)
+        .map(row => [row.sort_order, row.label])
+    ).toEqual([
+      [1, "Field guide"],
+      [2, "Results"]
+    ]);
+
+    // Rename one row and save again: the RPC replaces the COMPLETE set, and
+    // the store must reflect the rename with no duplicated leftovers.
+    await page.getByTestId("attachment-label").nth(0).fill("Field guide v2");
+    await page.getByTestId("project-save").click();
+    await expect(page.getByTestId("project-status-message")).toHaveText(
+      "Draft saved."
+    );
+    expect(
+      store.attachments
+        .filter(row => row.project_id === projectId)
+        .map(row => row.label)
+    ).toEqual(["Field guide v2", "Results"]);
+
+    await page.getByTestId("project-publish").click();
+    await expect(page.getByTestId("project-status-message")).toHaveText(
+      "Published. The project is now public."
+    );
+
+    const anonContext = await browser.newContext();
+    const anonPage = await anonContext.newPage();
+    await mockProjectApi(anonPage, store);
+
+    await anonPage.goto("/en/projects/e2e-attachments-project");
+    const links = anonPage.locator(".project-attachments__link");
+    await expect(links).toHaveCount(2);
+    await expect(links.first()).toContainText("Field guide v2");
+    await expect(links.first()).toHaveAttribute(
+      "href",
+      "https://drive.google.com/file/d/guide"
+    );
+    await expect(links.first()).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(links.nth(1)).toContainText("Results");
+
+    await anonContext.close();
+  });
+
+  /**
+   * UI LANE — requirement 2/3: the shared rule refuses a non-https link
+   * BEFORE any write. The RPC mock mirrors the database rejection, but the
+   * app must never rely on it: a refused submit writes nothing at all.
+   */
+  test("an invalid attachment link is refused inline before any write", async ({
+    page
+  }) => {
+    await mockSupabaseAuth(page, { user: ADMIN_AUTH_USER });
+    const store = createProjectStore();
+    await mockProjectApi(page, store);
+
+    await signInAsAdmin(page);
+
+    await page.goto("/en/admin/projects/new");
+    await page.getByTestId("project-slug").fill("e2e-attachment-invalid");
+    await page.getByTestId("project-title").fill("Invalid link journey");
+    await page.getByTestId("project-summary").fill("Summary.");
+
+    await page.getByTestId("attachment-add").click();
+    await page.getByTestId("attachment-label").fill("Bad link");
+    await page
+      .getByTestId("attachment-url")
+      .fill("http://not-secure.example/file");
+
+    // The inline error is live (aria-invalid on the offending field).
+    await expect(page.getByTestId("attachment-url")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+
+    await page.getByTestId("project-save").click();
+    await expect(page.getByTestId("project-status-message")).toHaveText(
+      "Enter a valid https link."
+    );
+
+    // Nothing crossed the trust boundary: no RPC of any kind.
+    expect(store.requests).toEqual([]);
+    expect(store.projects).toHaveLength(0);
+    expect(store.attachments).toHaveLength(0);
+  });
 });

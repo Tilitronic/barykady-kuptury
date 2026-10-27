@@ -36,18 +36,42 @@ export interface ProjectTranslationRow {
   body: string | null;
 }
 
+/** Attachment row shape as the REST reads return it (UI LANE journey). */
+export interface ProjectAttachmentRow {
+  id: string;
+  project_id: string;
+  label: string;
+  url: string;
+  sort_order: number;
+  created_at: string;
+}
+
 export interface ProjectStore {
   projects: ProjectStoreRow[];
   translations: ProjectTranslationRow[];
+  /** The attachment set is replaced wholesale by the RPC, never edited. */
+  attachments: ProjectAttachmentRow[];
+  /**
+   * Every handled RPC name, in request order. The attachment journeys prove
+   * the app's save ORDER (project first, attachments second) against real
+   * request traffic, not implementation details.
+   */
+  requests: string[];
 }
 
 /** A deterministic, empty store (the journeys create their own rows). */
 export function createProjectStore(
-  seed: Partial<ProjectStore> = {}
+  seed: {
+    projects?: ProjectStoreRow[];
+    translations?: ProjectTranslationRow[];
+    attachments?: ProjectAttachmentRow[];
+  } = {}
 ): ProjectStore {
   return {
     projects: [...(seed.projects ?? [])],
-    translations: [...(seed.translations ?? [])]
+    translations: [...(seed.translations ?? [])],
+    attachments: [...(seed.attachments ?? [])],
+    requests: []
   };
 }
 
@@ -90,11 +114,15 @@ interface MockRpcFailure {
 /**
  * Deep-enough copy for the write paths: every mutation replaces scalar fields
  * on root/translation rows, never nested structures, so one level is enough.
+ * `requests` is the request LOG (diagnostics), not transactional state, so
+ * the staged copy carries an empty list and the commit never overwrites it.
  */
 function cloneProjectStore(store: ProjectStore): ProjectStore {
   return {
     projects: store.projects.map(row => ({ ...row })),
-    translations: store.translations.map(row => ({ ...row }))
+    translations: store.translations.map(row => ({ ...row })),
+    attachments: store.attachments.map(row => ({ ...row })),
+    requests: []
   };
 }
 
@@ -524,6 +552,11 @@ async function handleSaveProjectRpc(
   // Commit: the only point where the shared store changes.
   store.projects = staged.next.projects;
   store.translations = staged.next.translations;
+  // Request-ORDER logging for the attachment journeys (they prove the app
+  // saves the project row BEFORE replacing the attachment set). Only
+  // COMMITTED invocations are recorded: a refused save must leave the store
+  // byte-identical, exactly like the database transaction (T-045 invariant).
+  store.requests.push("save_project_v1");
 
   // A scalar-returning PostgREST function responds with a JSON string.
   await route.fulfill({
@@ -671,6 +704,124 @@ async function handleReorderFeaturedRpc(
   });
 }
 
+/* ── Attachments (UI LANE) ────────────────────────────────────────────────── */
+
+/**
+ * Reads for `project_attachments`: `eq` filters plus the display order the
+ * data module requests (`sort_order`, then `created_at`). Public visibility
+ * follows the same observable-RLLS model as the projects table: the app only
+ * ever reads attachments for a project it could already resolve, so a draft
+ * (which 404s on the detail route) never reaches this handler.
+ */
+async function handleAttachments(
+  route: Route,
+  store: ProjectStore,
+  params: URLSearchParams
+): Promise<void> {
+  if (route.request().method() !== "GET") {
+    await route.fulfill({ status: 405, body: "" });
+    return;
+  }
+
+  const rows = applyFilters(
+    store.attachments as unknown as Record<string, unknown>[],
+    params
+  );
+  // Explicit ascending (sort_order, created_at) rather than the shared
+  // `sortRows` helper: the app's multi-column `order=` parameter is outside
+  // that helper's single-column grammar, and this is the only order the
+  // public read ever uses.
+  rows.sort(
+    (a, b) =>
+      (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) ||
+      comparable(a.created_at).localeCompare(comparable(b.created_at))
+  );
+  await respond(route, rows);
+}
+
+interface SetAttachmentsRpcInput {
+  p_project_id?: string;
+  p_attachments?: { label?: string; url?: string }[];
+}
+
+/**
+ * Server-side validation mirror of `supabase/migrations/
+ * 20261027120000_project_attachments.sql` (1–120 label, https ≤2048, ≤20
+ * items, unique pairs → SQLSTATE 22023).
+ *
+ * WHY the duplication is legitimate HERE: this mock stands in for the
+ * DATABASE, and the database repeats every client rule on purpose. The UI
+ * lane must still route validation through the shared `attachmentRules`
+ * module — that boundary is proven by the unit tests, not by this file.
+ */
+function validateAttachmentPayload(
+  items: SetAttachmentsRpcInput["p_attachments"]
+): MockRpcFailure | null {
+  const HTTPS_URL = /^https:\/\/\S+$/i;
+  if (!Array.isArray(items) || items.length > 20) {
+    return { status: 400, code: "22023", message: "too many attachments" };
+  }
+
+  const seen = new Set<string>();
+  for (const item of items) {
+    const label = (item?.label ?? "").trim();
+    const url = (item?.url ?? "").trim();
+    if (label === "" || Array.from(label).length > 120) {
+      return { status: 400, code: "22023", message: "invalid label" };
+    }
+    if (url === "" || url.length > 2048 || !HTTPS_URL.test(url)) {
+      return { status: 400, code: "22023", message: "invalid url" };
+    }
+    const key = `${label}\u0000${url}`;
+    if (seen.has(key)) {
+      return { status: 400, code: "22023", message: "duplicate attachment" };
+    }
+    seen.add(key);
+  }
+  return null;
+}
+
+/**
+ * `set_project_attachments_v1` stand-in: reject or atomically replace the
+ * project's complete set. The array order becomes `sort_order` (dense, from
+ * 1) exactly like the database function.
+ */
+async function handleSetProjectAttachmentsRpc(
+  route: Route,
+  store: ProjectStore
+): Promise<void> {
+  const args = route.request().postDataJSON() as SetAttachmentsRpcInput;
+
+  const invalid = validateAttachmentPayload(args.p_attachments);
+  if (invalid) {
+    await respondRpcFailure(route, invalid);
+    return;
+  }
+
+  // Same commit-only logging rule as the save RPC.
+  store.requests.push("set_project_attachments_v1");
+  const projectId = args.p_project_id ?? "";
+  store.attachments = store.attachments.filter(
+    row => row.project_id !== projectId
+  );
+  (args.p_attachments ?? []).forEach((item, index) => {
+    store.attachments.push({
+      id: `e2e-attachment-${projectId}-${index + 1}`,
+      project_id: projectId,
+      label: (item.label ?? "").trim(),
+      url: (item.url ?? "").trim(),
+      sort_order: index + 1,
+      created_at: FIXED_TIMESTAMP
+    });
+  });
+
+  await route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: "null"
+  });
+}
+
 /**
  * Optional capability gate for the T-032 J8 mutation-rejection journey.
  *
@@ -764,6 +915,23 @@ export async function mockProjectApi(
     "**/rest/v1/rpc/transition_project_v1",
     guarded(async (route: Route) => {
       await handleTransitionProjectRpc(route, store);
+    })
+  );
+
+  // Attachments (UI LANE): the atomic full-replacement RPC and the ordered
+  // read the public detail performs.
+  await page.route(
+    "**/rest/v1/rpc/set_project_attachments_v1",
+    guarded(async (route: Route) => {
+      await handleSetProjectAttachmentsRpc(route, store);
+    })
+  );
+
+  await page.route(
+    "**/rest/v1/project_attachments*",
+    guarded(async (route: Route) => {
+      const url = new URL(route.request().url());
+      await handleAttachments(route, store, url.searchParams);
     })
   );
 

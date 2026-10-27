@@ -230,4 +230,58 @@ describe("project detail", () => {
 
     expect(wrapper.text()).toContain("temporarily unavailable");
   });
+
+  it("renders attachment links under the project body when they exist", async () => {
+    const fake = createFakeSupabase({
+      tables: {
+        projects: [publishedRow()],
+        project_attachments: [
+          {
+            id: "00000000-0000-4000-8000-000000000301",
+            label: "Project report",
+            url: "https://drive.google.com/file/d/report-1",
+            sort_order: 1
+          }
+        ]
+      }
+    });
+    const wrapper = await mountDetail(fake.client, "en", CANONICAL_SLUG);
+    // The attachments read chains behind the project read; one more flush
+    // lets it land (the component keeps its own loading state invisible).
+    await flushPromises();
+
+    const link = wrapper.get(".project-attachments__link");
+    expect(link.attributes("href")).toBe(
+      "https://drive.google.com/file/d/report-1"
+    );
+    expect(link.attributes("rel")).toBe("noopener noreferrer");
+    expect(wrapper.get(".project-attachments__title").text()).toBe(
+      "Attachments"
+    );
+  });
+
+  it("renders no attachments heading at all when the set is empty", async () => {
+    const fake = createFakeSupabase({
+      tables: { projects: [publishedRow()], project_attachments: [] }
+    });
+    const wrapper = await mountDetail(fake.client, "en", CANONICAL_SLUG);
+    await flushPromises();
+
+    expect(wrapper.find(".project-attachments").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("Attachments");
+  });
+
+  it("hides the attachments section — without an error block — when its query fails", async () => {
+    // The attachments read is supplementary; its failure must never disturb
+    // the resolved project above it (design decision, requirement 1).
+    const fake = createFakeSupabase({
+      tables: { projects: [publishedRow()] },
+      tableErrors: { project_attachments: "connection reset" }
+    });
+    const wrapper = await mountDetail(fake.client, "en", CANONICAL_SLUG);
+    await flushPromises();
+
+    expect(wrapper.find(".project-attachments").exists()).toBe(false);
+    expect(wrapper.get("h1").text()).toBe("Sample Community Workshop (EN)");
+  });
 });
