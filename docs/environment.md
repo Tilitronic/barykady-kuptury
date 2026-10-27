@@ -7,6 +7,13 @@ deployment shape. It contains **names and rules only — never real values**.
 
 `/.env.example` is the copy-paste companion: same names, empty values.
 
+## Operational runbooks
+
+- [`DEPLOYMENT.md`](./DEPLOYMENT.md) — ordered production provisioning,
+  verification and rollback.
+- [`GOOGLE_CALENDAR.md`](./GOOGLE_CALENDAR.md) — Google Cloud key, calendar
+  sharing, the adapter contract and calendar troubleshooting.
+
 ---
 
 ## 1. Browser-safe variables

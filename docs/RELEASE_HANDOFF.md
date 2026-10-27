@@ -135,6 +135,10 @@ empty). Author real About/team/documents/projects and the contact
 
 ## 5. Next steps (launch checklist)
 
+> Operational detail: [`DEPLOYMENT.md`](./DEPLOYMENT.md) is the end-to-end
+> provisioning and verification runbook; [`GOOGLE_CALENDAR.md`](./GOOGLE_CALENDAR.md)
+> owns the calendar backend setup and failure modes.
+
 1. **Commit and push.** Include the T-035 gate fixes (§7); push `main` (the
    branch is ahead of `origin`). The project owner performs the push.
 2. **Provision Supabase (hosted).** Create the project; set
