@@ -1,38 +1,40 @@
 <template>
   <!--
-    BkConfirmDialog — the bk/ seam for destructive confirmations (T-027).
+    BkConfirmDialog — the bk/ seam for destructive confirmations (T-027, D-51).
 
-    WHY a bespoke primitive instead of QDialog: the confirm contract is small
-    (two actions, Escape, focus return) and is fully expressible with native
-    semantics, which keeps it unit-testable in happy-dom and free of teleport
-    timing. It lives in bk/ because no application file may render raw Quasar
-    or bespoke modal chrome directly (src/components/bk/__tests__/bk.test.ts).
+    The public contract is unchanged: two actions, Escape cancels, focus enters
+    on the safe action and returns to the opener. The modal shell now lives in
+    BkDialog (QDialog) instead of bespoke backdrop/role/focus-trap markup.
 
     Accessibility contract (DESIGN_SYSTEM.md §6):
-      - role="dialog" + aria-modal + aria-labelledby/aria-describedby;
-      - focus moves to the safe action (Cancel) on open;
-      - Escape cancels; Tab wraps inside the dialog (no keyboard trap escape);
+      - role="dialog" + aria-modal + aria-labelledby/aria-describedby —
+        supplied by QDialog and the ids below;
+      - focus moves to the safe action (Cancel) on open via data-autofocus;
+      - Escape cancels; focus that escapes the dialog is recaptured by QDialog;
       - focus returns to the element that opened the dialog on close.
   -->
-  <div v-if="modelValue" class="bk-confirm" @keydown="onKeydown">
-    <div class="bk-confirm__backdrop" aria-hidden="true"></div>
-    <div
-      ref="dialogRef"
-      class="bk-confirm__dialog"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="titleId"
-      :aria-describedby="messageId"
-      tabindex="-1"
-    >
+  <BkDialog
+    :model-value="modelValue"
+    no-route-dismiss
+    :aria-labelledby="titleId"
+    :aria-describedby="messageId"
+    @update:model-value="onModelUpdate"
+  >
+    <div class="bk-confirm__surface">
       <h2 :id="titleId" class="bk-confirm__title">{{ title }}</h2>
       <p :id="messageId" class="bk-confirm__message">{{ message }}</p>
       <div class="bk-confirm__actions">
+        <!--
+          data-autofocus is QDialog's contract for "focus this control when the
+          dialog opens". It sits on Cancel because destructive confirmations
+          must default to the safe action: a reflexive Enter or Space cancels
+          rather than deletes.
+        -->
         <BkButton
-          ref="cancelRef"
           variant="flat"
           :label="cancelLabel"
           data-testid="confirm-cancel"
+          data-autofocus="true"
           @click="cancel"
         />
         <BkButton
@@ -44,27 +46,30 @@
         />
       </div>
     </div>
-  </div>
+  </BkDialog>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useId, watch, type ComponentPublicInstance } from "vue";
+import { useId } from "vue";
 
 import BkButton from "./BkButton.vue";
+import BkDialog from "./BkDialog.vue";
 
 /**
  * BkConfirmDialog — the destructive-action seam used by admin pages.
  *
- * WHY native dialog semantics instead of QDialog: the contract is deliberately
- * tiny (two actions, Escape, focus return) and happy-dom can exercise the
- * whole thing without teleport timing. That makes the focus guarantees
- * testable, which matters more here than reusing a framework primitive.
+ * WHY QDialog underneath (D-51): the old bespoke implementation existed to
+ * avoid teleport timing in happy-dom, but QDialog completes show/hide on a
+ * timer (`useTimeout`), not `transitionend`, so it settles the same way. The
+ * framework version also gives us the tested modal contract for free: portal
+ * stacking, aria-modal, scroll lock, focus recapture, Escape and focus
+ * restoration. The cost is that tests must query `document.body` because the
+ * portal leaves `wrapper.find` scope.
  *
- * The accessibility contract above is not decorative: focus enters on Cancel
- * (the safe action), Tab is trapped between the two buttons, Escape cancels,
- * and focus returns to whichever control opened the dialog. Every admin
- * delete flow relies on this, so a refactor must keep both the dialog
- * semantics (role/aria) and the focus behaviours above.
+ * The focus semantics are the product contract, not decoration: focus enters
+ * on Cancel (the safe action), Escape cancels, focus cannot reach the page
+ * behind the modal, and closing returns focus to whichever control opened it.
+ * Every admin delete flow relies on this.
  */
 const props = withDefaults(
   defineProps<{
@@ -84,13 +89,16 @@ const emit = defineEmits<{
   confirm: [];
 }>();
 
-const dialogRef = ref<HTMLElement | null>(null);
-const cancelRef = ref<ComponentPublicInstance | null>(null);
 const titleId = `${useId()}-confirm-title`;
 const messageId = `${useId()}-confirm-message`;
 
-/** Where focus came from, so it can be handed back on close. */
-let restoreTarget: HTMLElement | null = null;
+/**
+ * QDialog emits the model change for Escape/backdrop dismissal as well as our
+ * own actions, so this single bridge keeps `v-model` authoritative.
+ */
+function onModelUpdate(value: boolean): void {
+  emit("update:modelValue", value);
+}
 
 function close(): void {
   emit("update:modelValue", false);
@@ -104,81 +112,15 @@ function confirm(): void {
   emit("confirm");
   close();
 }
-
-function focusableButtons(): HTMLButtonElement[] {
-  if (!dialogRef.value) return [];
-  return Array.from(dialogRef.value.querySelectorAll("button"));
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    cancel();
-    return;
-  }
-
-  if (event.key !== "Tab") return;
-
-  // A minimal focus trap: wrap between the two actions. Without this, Tab
-  // would move focus to the page behind the modal.
-  const buttons = focusableButtons();
-  if (buttons.length === 0) return;
-
-  const first = buttons[0]!;
-  const last = buttons[buttons.length - 1]!;
-  const active = document.activeElement;
-
-  if (event.shiftKey && active === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault();
-    first.focus();
-  }
-}
-
-watch(
-  () => props.modelValue,
-  async (open, wasOpen) => {
-    if (open && !wasOpen) {
-      restoreTarget =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-      await nextTick();
-      cancelRef.value?.$el?.focus();
-      return;
-    }
-
-    if (!open && wasOpen) {
-      const target = restoreTarget;
-      restoreTarget = null;
-      await nextTick();
-      target?.focus();
-    }
-  }
-);
 </script>
 
 <style scoped>
-.bk-confirm {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.bk-confirm__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 45%);
-}
-
-.bk-confirm__dialog {
-  position: relative;
+/*
+ * The slot root is QDialog's dialog surface (the direct child of its inner
+ * wrapper). Only the visual treatment lives here; modal positioning, backdrop
+ * and stacking belong to QDialog/BkDialog.
+ */
+.bk-confirm__surface {
   width: 100%;
   max-width: 28rem;
   padding: 1.5rem;

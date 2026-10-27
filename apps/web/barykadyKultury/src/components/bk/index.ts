@@ -27,6 +27,12 @@ export { default as BkCardSection } from "./BkCardSection.vue";
 export { default as BkCheckbox } from "./BkCheckbox.vue";
 /** Destructive confirmation dialog with a tested focus/escape/focus-return contract. */
 export { default as BkConfirmDialog } from "./BkConfirmDialog.vue";
+/**
+ * Modal shell over QDialog: backdrop, aria-modal, focus move/recapture/return,
+ * Escape and scroll lock. Callers supply the accessible name and one surface
+ * root in the default slot.
+ */
+export { default as BkDialog } from "./BkDialog.vue";
 /** Disclosure primitive for TOC-style groups (D-34). */
 export { default as BkExpansionItem } from "./BkExpansionItem.vue";
 /** File picker (QFile, not QUploader) with the brand outlined field treatment. */

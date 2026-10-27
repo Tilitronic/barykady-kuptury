@@ -63,215 +63,224 @@
     <BkTooltip>{{ t("search.triggerTooltip") }}</BkTooltip>
   </button>
 
-  <Teleport to="body">
-    <div v-if="isOpen" class="site-search">
-      <div class="site-search__backdrop" @click="close"></div>
+  <!--
+    Modal shell: BkDialog (QDialog) owns the backdrop, role="dialog",
+    aria-modal, scroll lock, focus move-in/recapture/restore and Escape.
+    Everything inside the surface below is still the search-specific combobox,
+    listbox, sections, chips and live region (D-46) — only the shell moved.
+
+    no-refocus: the shell's generic "return to the opener" is wrong when the
+    dialog opens from the `/` or Ctrl/Cmd+K shortcut, where the opener may be
+    an unrelated page control. The contract is "return to the search trigger",
+    so close() restores its own triggerRef instead.
+
+    data-autofocus on the input is how QDialog is told where focus enters;
+    tabindex="0" is what makes the input the recapture target when focus
+    escapes the modal (QDialog's focusout handler queries [tabindex]).
+  -->
+  <BkDialog
+    :model-value="isOpen"
+    :aria-label="t('search.dialogTitle')"
+    no-refocus
+    @update:model-value="onDialogModelUpdate"
+  >
+    <div class="site-search__dialog">
+      <!--
+        Field row: input + close button as flex siblings in NORMAL FLOW.
+        The close button used to be position:absolute over the input's
+        reserved padding — user reports showed the glyphs overlapping at
+        narrow widths. A flex row makes overlap structurally impossible:
+        the input shrinks (flex: 1 1 auto; min-width: 0) and the close
+        target keeps its full 2.25rem box. DOM order = tab order:
+        input → close → chips (focus starts in the input on open).
+      -->
+      <div class="site-search__field">
+        <input
+          ref="inputRef"
+          v-model="search.query.value"
+          class="site-search__input focus-ring"
+          type="search"
+          role="combobox"
+          autocomplete="off"
+          tabindex="0"
+          data-autofocus="true"
+          :aria-label="t('search.inputLabel')"
+          :placeholder="t('search.placeholder')"
+          aria-controls="site-search-listbox"
+          aria-autocomplete="list"
+          :aria-expanded="options.length > 0 ? 'true' : 'false'"
+          :aria-activedescendant="activeOption?.id ?? undefined"
+          @keydown="onInputKeydown"
+        />
+
+        <button
+          type="button"
+          class="site-search__close focus-ring"
+          :aria-label="t('search.close')"
+          @click="close"
+        >
+          ✕
+        </button>
+      </div>
 
       <div
-        ref="dialogRef"
-        class="site-search__dialog"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('search.dialogTitle')"
-        @keydown="onDialogKeydown"
+        class="site-search__chips"
+        role="group"
+        :aria-label="t('search.filtersLabel')"
       >
-        <!--
-          Field row: input + close button as flex siblings in NORMAL FLOW.
-          The close button used to be position:absolute over the input's
-          reserved padding — user reports showed the glyphs overlapping at
-          narrow widths. A flex row makes overlap structurally impossible:
-          the input shrinks (flex: 1 1 auto; min-width: 0) and the close
-          target keeps its full 2.25rem box. DOM order = tab order:
-          input → close → chips (focus starts in the input on open).
-        -->
-        <div class="site-search__field">
-          <input
-            ref="inputRef"
-            v-model="search.query.value"
-            class="site-search__input focus-ring"
-            type="search"
-            role="combobox"
-            autocomplete="off"
-            :aria-label="t('search.inputLabel')"
-            :placeholder="t('search.placeholder')"
-            aria-controls="site-search-listbox"
-            aria-autocomplete="list"
-            :aria-expanded="options.length > 0 ? 'true' : 'false'"
-            :aria-activedescendant="activeOption?.id ?? undefined"
-            @keydown="onInputKeydown"
-          />
-
-          <button
-            type="button"
-            class="site-search__close focus-ring"
-            :aria-label="t('search.close')"
-            @click="close"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div
-          class="site-search__chips"
-          role="group"
-          :aria-label="t('search.filtersLabel')"
+        <button
+          v-for="name in FILTER_NAMES"
+          :key="name"
+          type="button"
+          class="site-search__chip focus-ring"
+          :data-testid="`search-chip-${name}`"
+          :aria-pressed="search.filter.value === name"
+          @click="chooseFilter(name)"
         >
-          <button
-            v-for="name in FILTER_NAMES"
-            :key="name"
-            type="button"
-            class="site-search__chip focus-ring"
-            :data-testid="`search-chip-${name}`"
-            :aria-pressed="search.filter.value === name"
-            @click="chooseFilter(name)"
-          >
-            {{ t(`search.filters.${name}`) }}
-          </button>
-        </div>
+          {{ t(`search.filters.${name}`) }}
+        </button>
+      </div>
 
-        <p class="sr-only" role="status" aria-live="polite">
-          {{ liveMessage }}
+      <p class="sr-only" role="status" aria-live="polite">
+        {{ liveMessage }}
+      </p>
+
+      <div
+        id="site-search-listbox"
+        class="site-search__results"
+        role="listbox"
+        :aria-label="t('search.inputLabel')"
+      >
+        <p
+          v-if="shortQuery"
+          class="site-search__hint"
+          data-testid="search-hint"
+        >
+          {{ t("search.hint") }}
         </p>
 
-        <div
-          id="site-search-listbox"
-          class="site-search__results"
-          role="listbox"
-          :aria-label="t('search.inputLabel')"
-        >
-          <p
-            v-if="shortQuery"
-            class="site-search__hint"
-            data-testid="search-hint"
+        <template v-else>
+          <!-- M3: an empty Navigation group is not rendered — the
+               symmetric "no results" affordance belongs to Content,
+               which has network states; nav absence just means "no page
+               matches", and the live region still counts it. -->
+          <div
+            v-if="search.navigationResults.value.length > 0"
+            class="site-search__section"
+            role="group"
+            :aria-label="t('search.navSection')"
+            data-testid="search-section-navigation"
           >
-            {{ t("search.hint") }}
-          </p>
-
-          <template v-else>
-            <!-- M3: an empty Navigation group is not rendered — the
-                 symmetric "no results" affordance belongs to Content,
-                 which has network states; nav absence just means "no page
-                 matches", and the live region still counts it. -->
+            <!--
+              Plain span, not a heading: a listbox group may own only
+              options (axe aria-required-children), and the group is
+              already named by its aria-label — this is the visible
+              reinforcement of that name.
+            -->
+            <span class="site-search__section-title">
+              {{ t("search.navSection") }}
+            </span>
             <div
-              v-if="search.navigationResults.value.length > 0"
-              class="site-search__section"
-              role="group"
-              :aria-label="t('search.navSection')"
-              data-testid="search-section-navigation"
+              v-for="(result, i) in search.navigationResults.value"
+              :id="optionId('nav', i)"
+              :key="result.id"
+              class="site-search__option"
+              :class="{ 'site-search__option--active': isActive('nav', i) }"
+              role="option"
+              :aria-selected="isActive('nav', i)"
+              @click="go(result.route)"
+              @mousemove="setActive('nav', i)"
             >
-              <!--
-                Plain span, not a heading: a listbox group may own only
-                options (axe aria-required-children), and the group is
-                already named by its aria-label — this is the visible
-                reinforcement of that name.
-              -->
-              <span class="site-search__section-title">
-                {{ t("search.navSection") }}
+              <span class="site-search__kind" data-testid="search-kind">
+                {{ t(`search.navKinds.${result.kind}`) }}
               </span>
-              <div
-                v-for="(result, i) in search.navigationResults.value"
-                :id="optionId('nav', i)"
-                :key="result.id"
-                class="site-search__option"
-                :class="{ 'site-search__option--active': isActive('nav', i) }"
-                role="option"
-                :aria-selected="isActive('nav', i)"
-                @click="go(result.route)"
-                @mousemove="setActive('nav', i)"
-              >
-                <span class="site-search__kind" data-testid="search-kind">
-                  {{ t(`search.navKinds.${result.kind}`) }}
-                </span>
-                <span class="site-search__option-text">
-                  <span class="site-search__option-title">{{
-                    result.title
-                  }}</span>
-                  <span
-                    v-if="result.description"
-                    class="site-search__option-desc"
-                    >{{ result.description }}</span
-                  >
-                </span>
-              </div>
-            </div>
-
-            <div
-              class="site-search__section"
-              role="group"
-              :aria-label="t('search.contentSection')"
-              data-testid="search-section-content"
-            >
-              <span class="site-search__section-title">
-                {{ t("search.contentSection") }}
-              </span>
-
-              <p
-                v-if="search.status.value === 'loading'"
-                class="site-search__state"
-              >
-                {{ t("search.loading") }}
-              </p>
-              <template v-else-if="search.status.value === 'error'">
-                <p class="site-search__state site-search__state--error">
-                  {{
-                    t(
-                      search.error.value === SEARCH_EVENTS_ERROR
-                        ? "search.errorEvents"
-                        : "search.errorContent"
-                    )
-                  }}
-                </p>
-                <button
-                  type="button"
-                  class="site-search__retry focus-ring"
-                  @click="search.retry()"
+              <span class="site-search__option-text">
+                <span class="site-search__option-title">{{
+                  result.title
+                }}</span>
+                <span
+                  v-if="result.description"
+                  class="site-search__option-desc"
+                  >{{ result.description }}</span
                 >
-                  {{ t("search.retry") }}
-                </button>
-              </template>
-              <p
-                v-else-if="
-                  search.status.value === 'ready' &&
-                  search.contentResults.value.length === 0
-                "
-                class="site-search__state"
-              >
-                {{ t("search.noContent") }}
-              </p>
-
-              <div
-                v-for="(result, i) in search.contentResults.value"
-                :id="optionId('content', i)"
-                :key="result.id"
-                class="site-search__option"
-                :class="{
-                  'site-search__option--active': isActive('content', i)
-                }"
-                role="option"
-                :aria-selected="isActive('content', i)"
-                @click="go(result.route)"
-                @mousemove="setActive('content', i)"
-              >
-                <span class="site-search__kind" data-testid="search-kind">
-                  {{ t(`search.contentKinds.${result.kind}`) }}
-                </span>
-                <span class="site-search__option-text">
-                  <span class="site-search__option-title">{{
-                    result.title
-                  }}</span>
-                  <span
-                    v-if="result.excerpt"
-                    class="site-search__option-desc"
-                    >{{ result.excerpt }}</span
-                  >
-                </span>
-              </div>
+              </span>
             </div>
-          </template>
-        </div>
+          </div>
+
+          <div
+            class="site-search__section"
+            role="group"
+            :aria-label="t('search.contentSection')"
+            data-testid="search-section-content"
+          >
+            <span class="site-search__section-title">
+              {{ t("search.contentSection") }}
+            </span>
+
+            <p
+              v-if="search.status.value === 'loading'"
+              class="site-search__state"
+            >
+              {{ t("search.loading") }}
+            </p>
+            <template v-else-if="search.status.value === 'error'">
+              <p class="site-search__state site-search__state--error">
+                {{
+                  t(
+                    search.error.value === SEARCH_EVENTS_ERROR
+                      ? "search.errorEvents"
+                      : "search.errorContent"
+                  )
+                }}
+              </p>
+              <button
+                type="button"
+                class="site-search__retry focus-ring"
+                @click="search.retry()"
+              >
+                {{ t("search.retry") }}
+              </button>
+            </template>
+            <p
+              v-else-if="
+                search.status.value === 'ready' &&
+                search.contentResults.value.length === 0
+              "
+              class="site-search__state"
+            >
+              {{ t("search.noContent") }}
+            </p>
+
+            <div
+              v-for="(result, i) in search.contentResults.value"
+              :id="optionId('content', i)"
+              :key="result.id"
+              class="site-search__option"
+              :class="{
+                'site-search__option--active': isActive('content', i)
+              }"
+              role="option"
+              :aria-selected="isActive('content', i)"
+              @click="go(result.route)"
+              @mousemove="setActive('content', i)"
+            >
+              <span class="site-search__kind" data-testid="search-kind">
+                {{ t(`search.contentKinds.${result.kind}`) }}
+              </span>
+              <span class="site-search__option-text">
+                <span class="site-search__option-title">{{
+                  result.title
+                }}</span>
+                <span v-if="result.excerpt" class="site-search__option-desc">{{
+                  result.excerpt
+                }}</span>
+              </span>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
-  </Teleport>
+  </BkDialog>
 </template>
 
 <script setup lang="ts">
@@ -286,7 +295,7 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { BkTooltip } from "@/components/bk";
+import { BkDialog, BkTooltip } from "@/components/bk";
 
 import { SUPABASE_CLIENT_KEY } from "@/features/content/supabaseInjection";
 import {
@@ -339,7 +348,6 @@ const isOpen = ref(false);
  * a component-local ref, not a global testid query that could match another
  * element (or another instance) elsewhere in the document. */
 const triggerRef = ref<HTMLButtonElement | null>(null);
-const dialogRef = ref<HTMLElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
 
 /** Flattened option list across both sections, navigation first. */
@@ -406,21 +414,29 @@ function open(): void {
   if (isOpen.value) return;
   isOpen.value = true;
   activeIndex.value = -1;
-  // Lock background scrolling while the modal is up (WCAG 2.4.3 focus order
-  // — the page behind must not scroll-behind the dialog); the exact previous
-  // value is restored on close.
-  previousBodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = "hidden";
+  // QDialog also honours data-autofocus on the input, but its queue releases
+  // only after the show transition timer. Focusing on the next tick keeps the
+  // keyboard user (and the focus round-trip assertion) from waiting on that
+  // timer; QDialog sees focus already inside and leaves it alone.
   void nextTick(() => inputRef.value?.focus());
 }
 
-let previousBodyOverflow = "";
+/**
+ * BkDialog reports its own dismissals (Escape, backdrop click) through the
+ * model event. Route them into close() so the query/filter reset and the
+ * trigger focus restore happen for every user-initiated close.
+ */
+function onDialogModelUpdate(value: boolean): void {
+  if (!value) close();
+}
 
 function close(): void {
   if (!isOpen.value) return;
   isOpen.value = false;
-  document.body.style.overflow = previousBodyOverflow;
   search.reset();
+  // QDialog is configured with no-refocus because the global `/` and
+  // Ctrl/Cmd+K shortcuts can open the dialog while focus is elsewhere; the
+  // product contract is specifically "return to the search trigger".
   void nextTick(() => triggerRef.value?.focus());
 }
 
@@ -432,7 +448,6 @@ function chooseFilter(name: SiteSearchFilter): void {
 
 function go(target: string): void {
   isOpen.value = false;
-  document.body.style.overflow = previousBodyOverflow;
   search.reset();
   void router.push(target);
 }
@@ -468,11 +483,8 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     return;
   }
 
-  // Esc closes even when focus escaped the dialog; the dialog's own handler
-  // covers the focused case first.
-  if (event.key === "Escape" && isOpen.value) {
-    close();
-  }
+  // Escape is BkDialog's contract: QDialog listens on window keyup and recaptures
+  // focus that leaves the modal, so no global Escape branch is needed here.
 }
 
 onMounted(() => {
@@ -523,27 +535,11 @@ function onInputKeydown(event: KeyboardEvent): void {
   }
 }
 
-/** Focus trap: Tab cycles the dialog's interactive controls only. */
-function onDialogKeydown(event: KeyboardEvent): void {
-  if (event.key !== "Tab" || !dialogRef.value) return;
-
-  const focusables =
-    dialogRef.value.querySelectorAll<HTMLElement>("input, button");
-  if (focusables.length === 0) return;
-
-  const first = focusables[0]!;
-  const last = focusables[focusables.length - 1]!;
-  const current = document.activeElement;
-
-  if (event.shiftKey && current === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && current === last) {
-    event.preventDefault();
-    first.focus();
-  }
-}
-
+/**
+ * WHY this watcher survives the migration: QDialog dismisses itself on a
+ * route change, but the search state (query, filter, active option) still
+ * needs the reset that close() performs for every other exit path.
+ */
 // A route change closes and resets (contract: dialog is transient chrome).
 watch(
   () => route.fullPath,
@@ -583,21 +579,15 @@ watch(
   background: var(--color-surface-raised);
 }
 
-/* ── Backdrop + dialog ───────────────────────────────────────────────────── */
+/* ── Dialog surface (QDialog owns backdrop, position and stacking) ───────── */
 
-.site-search__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: var(--color-overlay);
-}
-
+/*
+ * The surface is QDialog's direct child, so it only owns the search-specific
+ * size and internal layout. Backdrop, centering, z-index and scroll lock moved
+ * into BkDialog; the full-bleed narrow layout is preserved by the 100% width
+ * below (BkDialog narrows QDialog's inner padding to 12 px below 480 px).
+ */
 .site-search__dialog {
-  position: fixed;
-  top: 10dvh;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1001;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -613,8 +603,9 @@ watch(
 
 @media (max-width: 480px) {
   .site-search__dialog {
-    top: 4dvh;
-    width: calc(100vw - 1.5rem);
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem);
     padding: 1rem;
   }
 }

@@ -156,8 +156,36 @@ async function pressGlobal(key: string, init: Partial<KeyboardEvent> = {}) {
 async function openViaTrigger(wrapper: ReturnType<typeof mount>) {
   const trigger = wrapper.get("[data-testid='site-search-trigger']");
   await trigger.trigger("click");
-  await flushPromises();
+  // QDialog queues the data-autofocus move-in until its 0 ms show transition
+  // completes, so wait for the dialog timer rather than just microtasks.
+  await flushDialog();
   return trigger;
+}
+
+/**
+ * Wait for QDialog's 0 ms show/hide completion timer. The timer is what
+ * destroys the portal node and releases the queued focus restore, so a
+ * microtask-only flush would still see the old role="dialog" root.
+ */
+async function flushDialog(): Promise<void> {
+  await flushPromises();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  await flushPromises();
+}
+
+/**
+ * QDialog handles Escape through Quasar's escape-key helper: window keyup,
+ * keyed by the legacy keyCode. Happy-dom leaves keyCode at 0 unless the init
+ * sets it, so both fields are required.
+ */
+async function pressEscape(): Promise<void> {
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true })
+  );
+  window.dispatchEvent(
+    new KeyboardEvent("keyup", { key: "Escape", keyCode: 27, bubbles: true })
+  );
+  await flushDialog();
 }
 
 beforeEach(() => {
@@ -211,7 +239,7 @@ describe("trigger and dialog lifecycle", () => {
     expect(event.defaultPrevented).toBe(true);
 
     // Close, then type '/' inside an input — must NOT hijack the keystroke.
-    await pressGlobal("Escape");
+    await pressEscape();
     expect(openDialog()).toBeNull();
 
     const input = document.createElement("input");
@@ -235,7 +263,7 @@ describe("trigger and dialog lifecycle", () => {
     const { wrapper } = await setup();
     const trigger = await openViaTrigger(wrapper);
 
-    await pressGlobal("Escape");
+    await pressEscape();
 
     expect(openDialog()).toBeNull();
     expect(document.activeElement).toBe(trigger.element);
@@ -254,7 +282,7 @@ describe("trigger and dialog lifecycle", () => {
       const { wrapper } = await setup();
       const trigger = await openViaTrigger(wrapper);
 
-      await pressGlobal("Escape");
+      await pressEscape();
 
       expect(document.activeElement).toBe(trigger.element);
       expect(document.activeElement).not.toBe(decoy);
@@ -267,10 +295,12 @@ describe("trigger and dialog lifecycle", () => {
     const { wrapper } = await setup();
     await openViaTrigger(wrapper);
 
-    q(".site-search__backdrop")!.dispatchEvent(
-      new MouseEvent("click", { bubbles: true })
+    // QDialog owns the backdrop now; it dismisses on the primary mousedown,
+    // not on a plain click event.
+    q(".q-dialog__backdrop")!.dispatchEvent(
+      new MouseEvent("mousedown", { bubbles: true, button: 0 })
     );
-    await flushPromises();
+    await flushDialog();
 
     expect(openDialog()).toBeNull();
   });
@@ -304,7 +334,7 @@ describe("trigger and dialog lifecycle", () => {
     // Close keeps its accessible label and its click-closes behavior.
     expect(close!.getAttribute("aria-label")).toBe("Close search");
     close!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await flushPromises();
+    await flushDialog();
     expect(openDialog()).toBeNull();
   });
 
@@ -320,7 +350,7 @@ describe("trigger and dialog lifecycle", () => {
     await settled();
     expect(rpcFake.rpcCalls.length).toBeGreaterThan(0);
 
-    await pressGlobal("Escape");
+    await pressEscape();
     await openViaTrigger(wrapper);
 
     expect(q<HTMLInputElement>('[role="combobox"]')!.value).toBe("");
@@ -560,6 +590,7 @@ describe("keyboard traversal", () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe("/en/about");
     });
+    await flushDialog();
 
     expect(openDialog()).toBeNull();
     // First option for "regulations" is the nav "Documents" section entry
@@ -567,34 +598,32 @@ describe("keyboard traversal", () => {
     expect(router.currentRoute.value.hash).toBe("#documents");
   });
 
-  it("Tab stays inside the dialog (focus trap)", async () => {
+  it("keeps focus inside the dialog when it tries to escape", async () => {
     const { wrapper } = await setup({ rpc: { rows: [DOC_ROW] } });
-    await openViaTrigger(wrapper);
+    const trigger = await openViaTrigger(wrapper);
 
     const dialog = openDialog()!;
     const controls = [...dialog.querySelectorAll<HTMLElement>("input, button")];
     expect(controls.length).toBeGreaterThan(2);
 
-    // Tab from the LAST control wraps to the FIRST control in the dialog.
+    // QDialog does not intercept Tab keydown. It watches focus leaving the
+    // modal and pulls it back to the first tabbable control (the combobox).
+    // Focusing the page trigger reproduces the same handoff a Tab press makes
+    // once it runs off the last control, proving focus cannot land on the page
+    // behind the modal — the guarantee the old hand-rolled trap provided.
     const last = controls.at(-1)!;
     last.focus();
-    key(last, "Tab");
+    await flushPromises();
+    (trigger.element as HTMLElement).focus();
     await flushPromises();
     expect(document.activeElement).toBe(controls[0]);
 
-    // Shift+Tab from the FIRST control wraps to the last.
+    // The same recapture applies from the first control: there is no
+    // direction-aware wrap in QDialog, but focus still cannot escape.
     controls[0]!.focus();
-    controls[0]!.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Tab",
-        shiftKey: true,
-        bubbles: true,
-        cancelable: true
-      })
-    );
+    (trigger.element as HTMLElement).focus();
     await flushPromises();
-    expect(document.activeElement).toBe(last);
-    void wrapper;
+    expect(document.activeElement).toBe(controls[0]);
   });
 });
 
@@ -605,7 +634,7 @@ describe("route change", () => {
     expect(openDialog()).not.toBeNull();
 
     await router.push("/en/about");
-    await flushPromises();
+    await flushDialog();
 
     expect(openDialog()).toBeNull();
   });
@@ -654,13 +683,24 @@ describe("route change", () => {
       expect(router.currentRoute.value.hash).toBe("#documents");
     });
 
-    it("locks body scroll while open and restores it on close", async () => {
+    it("locks background scrolling while open and releases it on close", async () => {
       const { wrapper } = await setup();
       await openViaTrigger(wrapper);
-      expect(document.body.style.overflow).toBe("hidden");
+      // QDialog replaces the hand-rolled body.style.overflow toggle with
+      // Quasar's viewport lock: a class on <html> plus document.qScrollPrevented.
+      // The behaviour under test is the same — the page behind cannot scroll.
+      expect(
+        document.documentElement.classList.contains(
+          "q-document--prevent-scroll"
+        )
+      ).toBe(true);
 
-      await pressGlobal("Escape");
-      expect(document.body.style.overflow).toBe("");
+      await pressEscape();
+      expect(
+        document.documentElement.classList.contains(
+          "q-document--prevent-scroll"
+        )
+      ).toBe(false);
     });
   });
 });
