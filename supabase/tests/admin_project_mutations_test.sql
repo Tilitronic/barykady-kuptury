@@ -257,9 +257,15 @@ select is(
 -- max(rank)+1 (the seed already holds rank 1); an already-featured row keeps
 -- its rank. This keeps the homepage order collision-free without a second
 -- write path.
+-- WHY relative: the expected slot is "one past the current maximum", not a
+-- literal 2. A demo-seeded local database holds ranks 1-6, so a hard-coded
+-- value made this assertion depend on ambient fixtures while the behaviour
+-- under test (append max+1) was correct.
 select is(
   (select featured_rank from public.projects where id = 'c2000000-0000-4000-8000-000000000001'),
-  2,
+  (select coalesce(max(featured_rank), 0) + 1
+     from public.projects
+    where id <> 'c2000000-0000-4000-8000-000000000001'),
   'save_project_v1 appends the next dense featured slot (T-030)'
 );
 
