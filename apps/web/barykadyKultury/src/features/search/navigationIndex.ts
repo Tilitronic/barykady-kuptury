@@ -144,7 +144,16 @@ const AREA_SECTIONS: readonly NavigationEntry[] = [
     id: "projects-all",
     kind: "section",
     path: "projects#all",
-    keywords: ["all", "list", "lista", "список", "wszystkie", "усі", "projects", "projekty"]
+    keywords: [
+      "all",
+      "list",
+      "lista",
+      "список",
+      "wszystkie",
+      "усі",
+      "projects",
+      "projekty"
+    ]
   },
   {
     id: "events-upcoming",
