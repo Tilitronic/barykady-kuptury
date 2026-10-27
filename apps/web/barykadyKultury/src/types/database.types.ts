@@ -34,6 +34,43 @@ export type Database = {
   };
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string;
+          actor_email: string | null;
+          actor_id: string | null;
+          after: Json | null;
+          before: Json | null;
+          id: number;
+          occurred_at: string;
+          row_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_email?: string | null;
+          actor_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          id?: never;
+          occurred_at?: string;
+          row_id?: string | null;
+          table_name: string;
+        };
+        Update: {
+          action?: string;
+          actor_email?: string | null;
+          actor_id?: string | null;
+          after?: Json | null;
+          before?: Json | null;
+          id?: never;
+          occurred_at?: string;
+          row_id?: string | null;
+          table_name?: string;
+        };
+        Relationships: [];
+      };
       calendar_event_links: {
         Row: {
           calendar_id: string;
@@ -211,6 +248,43 @@ export type Database = {
           skipped?: number;
           started_at?: string;
           updated?: number;
+        };
+        Relationships: [];
+      };
+      event_links: {
+        Row: {
+          calendar_id: string;
+          created_at: string;
+          google_event_id: string;
+          id: string;
+          kind: string;
+          label: string;
+          sort_order: number;
+          updated_at: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          calendar_id: string;
+          created_at?: string;
+          google_event_id: string;
+          id?: string;
+          kind?: string;
+          label: string;
+          sort_order?: number;
+          updated_at?: string;
+          url: string;
+        };
+        Update: {
+          calendar_id?: string;
+          created_at?: string;
+          google_event_id?: string;
+          id?: string;
+          kind?: string;
+          label?: string;
+          sort_order?: number;
+          updated_at?: string;
+          url?: string;
         };
         Relationships: [];
       };
@@ -1086,6 +1160,14 @@ export type Database = {
           slug: string;
           title: string;
         }[];
+      };
+      set_event_links_v1: {
+        Args: {
+          p_calendar_id: string;
+          p_google_event_id: string;
+          p_links: Json;
+        };
+        Returns: undefined;
       };
       set_project_attachments_v1: {
         Args: { p_attachments: Json; p_project_id: string };
