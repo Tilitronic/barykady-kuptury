@@ -290,7 +290,6 @@ const en = {
      * clause — the section's "All events" link carries the reader on);
      * do not merge the two keys.
      */
-    eventsEmpty: "No upcoming events right now.",
     /**
      * M2 (T-025 review): the mission is pending, the page is not missing —
      * `content.empty` ("This page is not available.") is wrong here.

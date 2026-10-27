@@ -241,7 +241,6 @@ const uk: MessageSchema = {
     },
     allEvents: "Усі події",
     allProjects: "Усі проєкти",
-    eventsEmpty: "Наразі майбутніх подій немає.",
     missionEmpty: "Готуємо розповідь про нас. Завітайте пізніше."
   },
   contact: {

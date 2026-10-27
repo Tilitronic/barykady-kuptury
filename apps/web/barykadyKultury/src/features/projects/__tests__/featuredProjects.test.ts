@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  featuredProjects,
-  pinnedThenRecent,
-  recentProjects
-} from "@/features/projects/ordering";
+import { pinnedThenRecent, recentProjects } from "@/features/projects/ordering";
 
 /**
  * Spec axis: docs/PRODUCT_REQUIREMENTS.md §5 ("featured projects in configured
@@ -31,44 +27,6 @@ function project(overrides: Partial<Fixture> = {}): Fixture {
     ...overrides
   };
 }
-
-describe("featuredProjects", () => {
-  it("orders featured projects by their configured rank", () => {
-    const result = featuredProjects([
-      project({ id: "second", featuredRank: 2 }),
-      project({ id: "first", featuredRank: 1 })
-    ]);
-
-    expect(result.map(entry => entry.id)).toEqual(["first", "second"]);
-  });
-
-  it("falls back to most-recently-updated published when nothing is featured", () => {
-    const result = featuredProjects([
-      project({ id: "old", updatedAt: "2026-01-01T00:00:00Z" }),
-      project({ id: "new", updatedAt: "2026-03-01T00:00:00Z" })
-    ]);
-
-    expect(result.map(entry => entry.id)).toEqual(["new", "old"]);
-  });
-
-  it("excludes drafts, even when a draft carries a featured rank", () => {
-    const result = featuredProjects([
-      project({ id: "draft", status: "draft", featuredRank: 1 }),
-      project({ id: "featured", featuredRank: 2 })
-    ]);
-
-    expect(result.map(entry => entry.id)).toEqual(["featured"]);
-  });
-
-  it("returns an empty list when nothing is published", () => {
-    expect(
-      featuredProjects([
-        project({ id: "draft", status: "draft" }),
-        project({ id: "archived", status: "archived" })
-      ])
-    ).toEqual([]);
-  });
-});
 
 describe("recentProjects", () => {
   it("returns published projects newest-updated first", () => {

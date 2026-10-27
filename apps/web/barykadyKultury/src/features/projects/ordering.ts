@@ -58,25 +58,6 @@ export function recentProjects<T extends OrderableProject>(
 }
 
 /**
- * The homepage project list: featured projects in ascending `featured_rank`
- * order; when none are featured, the most recently updated published projects
- * (the documented fallback). Drafts are excluded in both branches.
- */
-export function featuredProjects<T extends OrderableProject>(
-  projects: readonly T[]
-): T[] {
-  const featured = publishedOnly(projects).filter(
-    project => project.featuredRank !== null
-  );
-
-  if (featured.length === 0) {
-    return recentProjects(projects);
-  }
-
-  return featured.sort((a, b) => (a.featuredRank ?? 0) - (b.featuredRank ?? 0));
-}
-
-/**
  * Sortable publication date for the flat projects listing.
  *
  * WHY start_date first: it is the project's real-world date and what a reader

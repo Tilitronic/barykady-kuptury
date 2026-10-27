@@ -247,7 +247,6 @@ const pl: MessageSchema = {
     },
     allEvents: "Wszystkie wydarzenia",
     allProjects: "Wszystkie projekty",
-    eventsEmpty: "Brak nadchodzących wydarzeń.",
     missionEmpty: "Przygotowujemy informacje o nas. Zapraszamy wkrótce."
   },
   contact: {
