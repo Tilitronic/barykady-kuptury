@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
+import { Quasar } from "quasar";
 
 /**
  * T-011 — AppHeader mobile drawer contract.
@@ -26,7 +27,8 @@ async function mountHeader(path = "/en") {
   await router.isReady();
 
   const wrapper = mount(AppHeader, {
-    global: { plugins: [createPinia(), createTestI18n("en"), router] },
+    global: { // Quasar is installed app-wide; AppHeader renders the seam theme switch (QToggle).
+      plugins: [Quasar, createPinia(), createTestI18n("en"), router] },
     attachTo: document.body
   });
 

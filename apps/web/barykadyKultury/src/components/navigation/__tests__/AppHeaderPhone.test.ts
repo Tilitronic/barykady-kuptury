@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
+import { Quasar } from "quasar";
 
 /**
  * Phone-band header (< 600 px, owner-approved lane): the header collapses to
@@ -37,7 +38,8 @@ async function mountHeader() {
 
   const wrapper = mount(AppHeader, {
     global: {
-      plugins: [createPinia(), createTestI18n("en"), router],
+      // Quasar is installed app-wide; AppHeader renders the seam theme switch (QToggle).
+      plugins: [Quasar, createPinia(), createTestI18n("en"), router],
       stubs: { QTooltip: true }
     },
     attachTo: document.body
