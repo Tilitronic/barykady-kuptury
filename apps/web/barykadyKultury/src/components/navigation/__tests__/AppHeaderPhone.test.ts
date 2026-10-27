@@ -95,6 +95,52 @@ describe("AppHeader — phone band", () => {
     expect(navs[0]!.attributes("data-testid")).toBe("bottom-nav");
   });
 
+  it("moves the only search trigger into the drawer while it is open", async () => {
+    stubPhoneBand(true);
+    const wrapper = await mountHeader();
+    const menuTrigger = wrapper.get("[data-testid='menu-trigger']");
+
+    await menuTrigger.trigger("click");
+    await flushPromises();
+
+    // Open: the drawer owns the single trigger; the strip instance is gone.
+    expect(wrapper.findAll("[data-testid='site-search-trigger']")).toHaveLength(
+      1
+    );
+    expect(
+      wrapper
+        .get("#app-panel .app-header__controls")
+        .find("[data-testid='site-search-trigger']")
+        .exists()
+    ).toBe(true);
+    expect(
+      wrapper
+        .find(".app-header__actions [data-testid='site-search-trigger']")
+        .exists()
+    ).toBe(false);
+
+    // Closed: the strip is restored and the drawer instance is unmounted.
+    await menuTrigger.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-testid='site-search-trigger']")).toHaveLength(
+      1
+    );
+    expect(
+      wrapper
+        .get(".app-header__actions")
+        .find("[data-testid='site-search-trigger']")
+        .exists()
+    ).toBe(true);
+    expect(
+      wrapper
+        .find(
+          "#app-panel .app-header__controls [data-testid='site-search-trigger']"
+        )
+        .exists()
+    ).toBe(false);
+  });
+
   it("traps Tab inside the open drawer and still returns focus to the burger", async () => {
     stubPhoneBand(true);
     const wrapper = await mountHeader();

@@ -124,7 +124,13 @@
         </nav>
 
         <div class="app-header__controls app-header__controls--drawer">
-          <SiteSearch v-if="!isPhoneBand" />
+          <!--
+            Search is available inside the drawer in every band. At the phone
+            band the strip instance is unmounted while the drawer is open, so
+            exactly one trigger exists and the modal surface keeps the search
+            reachable (it used to cover the only strip trigger).
+          -->
+          <SiteSearch v-if="!isPhoneBand || isMenuOpen" />
           <SocialLinks :links="config.socialLinks" variant="icon" />
           <ThemeToggle />
           <LanguageSwitcher />
@@ -135,7 +141,12 @@
     <!-- Phone-band action strip: search (single instance, moved out of the
          drawer) and the hamburger fallback for the full menu. ——————————————— -->
     <div class="app-header__actions">
-      <SiteSearch v-if="isPhoneBand" />
+      <!--
+        Phone-band strip search. It yields to the drawer's own instance while
+        the modal drawer is open, keeping one (and only one) search trigger in
+        the document at every moment.
+      -->
+      <SiteSearch v-if="isPhoneBand && !isMenuOpen" />
 
       <!--
         Mobile hamburger — shown only in the drawer band via CSS. It is a
