@@ -356,6 +356,14 @@ test.describe("shell — T-043 social links", () => {
     // variant in dark — never the gray surface raise alone).
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/en");
+    // WHY transitions are disabled here: the contract is the hover/focus
+    // *colour*, not the animation duration. Sampling a CSS colour while the
+    // token transition is running made this assertion flake under full-suite
+    // load (values observed cycling 49,33,34 → 166,7,8 → 38,36,36). Motion is
+    // covered separately by the reduced-motion checks.
+    await page.addStyleTag({
+      content: "*,*::before,*::after{transition-duration:0s!important}"
+    });
     const link = page
       .getByRole("banner")
       .getByRole("link", { name: "Instagram", exact: true });
