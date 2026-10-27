@@ -272,7 +272,7 @@ Donation actions should link to verified NGO-provided destinations. The website 
 
 ## 9. Deployment and configuration
 
-- Netlify serves the built Quasar SPA and the read-only Calendar function.
+- Netlify serves the built Quasar SPA and the Netlify functions (calendar read plus content-check/original/sync/import jobs; five of them read `SUPABASE_SERVICE_ROLE_KEY` server-side — see `docs/environment.md` §2).
 - Netlify build base is the repository root; the Quasar app build/publish paths are explicit (`apps/web/barykadyKultury/...`) and the functions directory is `netlify/functions`.
 - The publish directory is exactly `apps/web/barykadyKultury/dist/spa` (D-23, D-10: SPA for V1).
 - Configure history fallback for client-side routes.
