@@ -53,6 +53,16 @@ import { QDialog } from "quasar";
  *
  * The default slot must render one root element: QDialog styles the direct
  * child of its inner wrapper as the dialog surface (radius, max height).
+ *
+ * WHY this wrapper intentionally differs from the other bk/ wrappers (which
+ * merge attrs into a computed object): QDialog has no brand default that a
+ * call-site attr could clobber — its whole surface is caller-authored — and
+ * `aria-labelledby`/`aria-label` MUST reach the QDialog root untouched, which
+ * Vue already does for a single-root component. The props below are declared
+ * explicitly because the model event and Escape are remapped to the app's
+ * `update:modelValue`/`dismiss` API; hiding that behind a generic spread would
+ * make the dialog's control flow harder to follow, not easier. Review flag
+ * (T-049 rev-1): recorded here rather than "fixed" into an inconsistency.
  */
 withDefaults(
   defineProps<{

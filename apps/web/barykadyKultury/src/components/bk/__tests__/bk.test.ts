@@ -185,15 +185,23 @@ describe("bk/ wrapper layer", () => {
 });
 
 /**
- * Migration gate. Walks src (excluding bk/ itself, tests, and boot/ where
- * the Quasar *plugin* install legitimately lives) and fails on any direct
- * import of Quasar UI components or any <q-*> template tag. The Quasar
- * service objects (Quasar, Dark, Notify…) stay allowed in the theme boot
- * file — they are not UI components.
+ * Migration gate. Walks every non-test file under src — including `boot/` and
+ * `test-utils/`, which the first version skipped wholesale and thereby left a
+ * hole (review finding, T-049): a `QBtn` import in a boot file would have
+ * passed unnoticed. Only `bk/` is exempt, because that is the seam itself.
+ *
+ * Quasar *service* objects (Quasar, Dark, Notify, LocalStorage) are allowed
+ * everywhere: installing the plugin and reading the service API is not
+ * rendering a UI component. The allow-list is by symbol, never by directory.
  */
 describe("bk/ is the single Quasar seam", () => {
   const SRC = join(__dirname, "..", "..", "..");
-  const ALLOWED_DIRS = [join("components", "bk"), "boot", "test-utils"];
+  /**
+   * Only the seam itself is exempt. Symbol-level exceptions below cover the
+   * legitimate service imports (`Quasar` plugin install in `boot/` and
+   * `test-utils/`), so no directory needs a blanket pass.
+   */
+  const ALLOWED_DIRS = [join("components", "bk")];
   const SERVICE_IMPORTS = new Set(["Quasar", "Dark", "Notify", "LocalStorage"]);
 
   function* walk(dir: string): Generator<string> {
