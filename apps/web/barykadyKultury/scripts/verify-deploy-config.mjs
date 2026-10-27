@@ -21,6 +21,8 @@ import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { inspectSupabaseUrl, resolveSupabaseUrl } from "./supabase-origin.mjs";
+
 const APP_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const REPO_ROOT = resolve(APP_ROOT, "../../..");
 const NETLIFY_TOML = join(REPO_ROOT, "netlify.toml");
@@ -129,6 +131,67 @@ for (const directive of [
   "img-src 'self'"
 ]) {
   check(`CSP includes ${directive}`, csp.includes(directive), csp);
+}
+
+// D-56 item 2: when a real (non-loopback) Supabase origin is configured, the
+// built artifacts must carry that exact host and must not retain the wildcard.
+// `netlify.toml` deliberately keeps the wildcard as the fallback for hosts
+// that ignore the generated `_headers`; this gate inspects the files Netlify
+// actually serves first.
+const supabaseUrl = await resolveSupabaseUrl({ appRoot: APP_ROOT });
+const supabase = inspectSupabaseUrl(supabaseUrl);
+
+check(
+  "VITE_SUPABASE_URL, when set, is an absolute http(s) origin",
+  supabase.state !== "invalid",
+  String(supabaseUrl)
+);
+
+if (supabase.state === "pinned") {
+  const distRoot = join(APP_ROOT, "dist", "spa");
+  const headers = await readFile(join(distRoot, "_headers"), "utf8").catch(
+    () => null
+  );
+  const indexHtml = await readFile(join(distRoot, "index.html"), "utf8").catch(
+    () => null
+  );
+  const expectedHttp = supabase.httpOrigin;
+  const expectedWs = supabase.wsOrigin;
+
+  check(
+    "built dist/spa/_headers exists for the pinned Supabase CSP",
+    headers !== null,
+    "run `pnpm build` with the same VITE_SUPABASE_URL before verify:deploy"
+  );
+  check(
+    "built dist/spa/index.html exists for the pinned Supabase CSP",
+    indexHtml !== null,
+    "run `pnpm build` with the same VITE_SUPABASE_URL before verify:deploy"
+  );
+
+  for (const [label, text] of [
+    ["_headers", headers],
+    ["index.html", indexHtml]
+  ]) {
+    if (text === null) {
+      continue;
+    }
+    check(
+      `built ${label} contains the exact Supabase origin ${expectedHttp}`,
+      text.includes(expectedHttp),
+      `${label} does not pin ${expectedHttp}`
+    );
+    check(
+      `built ${label} contains the realtime Supabase origin ${expectedWs}`,
+      text.includes(expectedWs),
+      `${label} does not pin ${expectedWs}`
+    );
+    check(
+      `built ${label} does not contain *.supabase.co`,
+      !text.includes("*.supabase.co"),
+      `${label} still contains the Supabase wildcard`
+    );
+  }
 }
 
 for (const header of [

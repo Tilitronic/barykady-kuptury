@@ -30,9 +30,13 @@
 # T-044/T-034: response-level security headers. The CSP carries the same
 # directive set as index.html's production meta policy, plus an explicit
 # font-src ('self', semantically equal to the meta's default-src inheritance)
-# and frame-ancestors (a meta tag cannot enforce frame-ancestors). The Supabase wildcard is provisional until T-034 pins
-# the hosted project origin (D-08); update both the meta and this header
-# together. T-041: worker-src must also match the dev meta because the import
+# and frame-ancestors (a meta tag cannot enforce frame-ancestors). D-56 item 2:
+# `scripts/generate-csp.mjs` (part of `pnpm build`) rewrites the production CSP
+# to the exact VITE_SUPABASE_URL origin and emits dist/spa/_headers, which
+# Netlify applies before these rules for matching paths. The Supabase wildcard
+# below is therefore only the fallback for environments that ignore _headers;
+# change the generator and index.html together, not this value alone.
+# T-041: worker-src must also match the dev meta because the import
 # converter runs in a same-origin Vite module worker.
 [[headers]]
   for = "/*"

@@ -15,14 +15,20 @@
       and form-redirect vectors. `script-src` allows only the Google Picker
       loader (`apis.google.com`, which pulls gapi modules from `gstatic.com`);
       no other third-party script is permitted. `frame-src` is the Picker's
-      Docs iframe. The https://*.supabase.co connect/img source is provisional
-      until D-08/T-034 pins the exact hosted project origin. `worker-src 'self'
-      blob:` is the T-041 import worker; the same-origin module file is
+      Docs iframe. D-56 item 2 pins the Supabase source at build time: the
+      production branch carries `__BK_SUPABASE_CONNECT_SRC__` /
+      `__BK_SUPABASE_IMG_SRC__` tokens that
+      `scripts/generate-csp.mjs` replaces with the exact `VITE_SUPABASE_URL`
+      origin (plus `wss://` for realtime). If the post-build step is skipped,
+      the tokens fail closed instead of silently shipping `*.supabase.co`.
+      A missing/local value falls back to the wildcard with a visible build
+      warning; an invalid non-http(s) value fails the build. `worker-src
+      'self' blob:` is the T-041 import worker; the same-origin module file is
       preferred, blob is a bundler fallback (keep aligned with netlify.toml).
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; frame-src https://docs.google.com https://*.google.com;<% if (ctx.dev) { %> connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://127.0.0.1:54321 http://localhost:54321 https://*.googleapis.com; img-src 'self' data: http://127.0.0.1:54321 http://localhost:54321 https://*.googleusercontent.com;<% } else { %> connect-src 'self' https://*.supabase.co https://*.googleapis.com; img-src 'self' data: https://*.supabase.co https://*.googleusercontent.com;<% } %>"
+      content="default-src 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; frame-src https://docs.google.com https://*.google.com;<% if (ctx.dev) { %> connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://127.0.0.1:54321 http://localhost:54321 https://*.googleapis.com; img-src 'self' data: http://127.0.0.1:54321 http://localhost:54321 https://*.googleusercontent.com;<% } else { %> connect-src 'self' __BK_SUPABASE_CONNECT_SRC__ https://*.googleapis.com; img-src 'self' data: __BK_SUPABASE_IMG_SRC__ https://*.googleusercontent.com;<% } %>"
     />
 
     <!--

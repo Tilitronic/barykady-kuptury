@@ -31,6 +31,8 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { generateCspArtifacts } from "./generate-csp.mjs";
+
 const APP_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 /** Locale order mirrors `SUPPORTED_LOCALES`; the URL contract is en|pl|uk. */
@@ -172,6 +174,12 @@ async function main() {
   }
 
   const siteUrl = await resolveSiteUrl();
+
+  // D-56 item 2: the CSP artifacts are part of the same post-build step so
+  // `pnpm build` has one generated-file contract. Run this before the
+  // VITE_SITE_URL early return below — a build without a sitemap still needs
+  // the pinned CSP.
+  await generateCspArtifacts({ outDir, appRoot: APP_ROOT });
 
   await writeFile(join(outDir, "robots.txt"), buildRobots(siteUrl), "utf8");
 
