@@ -66,7 +66,17 @@
       </a>
     </SectionShell>
 
+    <!--
+      T-050 UI lane: the section is NOT rendered at all when the calendar has
+      no upcoming events — the empty state displaced a whole section frame,
+      heading and view-all link for zero content. The heading/anchor only
+      exists when there is something under it. Loading and unavailable are
+      deliberately kept (they are states, not absences: a failed calendar
+      must still be announced, and the "All events" route must stay
+      reachable — docs/architecture.md §4 failure isolation).
+    -->
     <SectionShell
+      v-if="eventsResult.kind !== 'empty'"
       id="upcoming"
       class="home-events"
       :title="t('home.sections.events')"
@@ -80,9 +90,9 @@
       >
         <span class="sr-only">{{ t("content.loading") }}</span>
         <!-- m1: same card-shaped skeleton as the Events page (title, date,
-             location, description, action), SECTION_CAP rows. -->
+             location, description, action), SKELETON_ROWS rows. -->
         <div aria-hidden="true">
-          <div v-for="n in SECTION_CAP" :key="n" class="home__skeleton-card">
+          <div v-for="n in SKELETON_ROWS" :key="n" class="home__skeleton-card">
             <BkSkeleton height="1.75rem" width="min(24rem, 80%)" />
             <BkSkeleton height="1.25rem" width="min(16rem, 60%)" />
             <BkSkeleton height="1rem" width="min(12rem, 50%)" />
@@ -91,12 +101,6 @@
           </div>
         </div>
       </div>
-      <p
-        v-else-if="eventsResult.kind === 'empty'"
-        class="home__state home-events__state"
-      >
-        {{ t("home.eventsEmpty") }}
-      </p>
       <!-- Compact failure message; the section's "All events" link stays the
            onward route. The full retry control lives on the Events page. -->
       <p
@@ -105,16 +109,21 @@
       >
         {{ t("events.calendarUnavailable") }}
       </p>
-      <ul v-else class="home__stack" role="list">
-        <EventCard
-          v-for="event in upcomingEvents"
-          :key="event.id"
-          :event="event"
-          :locale="currentLocale"
-          :project-href="eventProjectPath(event.project, currentLocale)"
-          :heading-level="3"
-        />
-      </ul>
+      <CardCarousel
+        v-else
+        :items="upcomingEvents"
+        :key-of="idKey"
+        :label="t('home.sections.events')"
+      >
+        <template #default="{ item: event }">
+          <EventCard
+            :event="event"
+            :locale="currentLocale"
+            :project-href="eventProjectPath(event.project, currentLocale)"
+            :heading-level="3"
+          />
+        </template>
+      </CardCarousel>
     </SectionShell>
 
     <SectionShell
@@ -130,12 +139,16 @@
         role="status"
       >
         <span class="sr-only">{{ t("content.loading") }}</span>
-        <!-- The real card leads with an optional 16:9 cover. The skeleton
-             reserves exactly that box (same aspect ratio + radius) so the
-             swap to content does not shift the grid, and reuses `.home__grid`
-             so the placeholder columns match the final card columns. -->
-        <ul class="home__grid" aria-hidden="true">
-          <li v-for="n in SECTION_CAP" :key="n" class="home__skeleton-card">
+        <!-- The real cards now sit in a five-slot rail; the skeleton mirrors
+             the rail's widths (same formula as CardCarousel, kept in sync
+             there) so the swap to content shifts nothing, and reserves the
+             16:9 cover box exactly like ProjectCard. -->
+        <ul class="home__skeleton-rail" aria-hidden="true">
+          <li
+            v-for="n in HOME_SLOTS"
+            :key="n"
+            class="home__skeleton-card home__skeleton-card--slot"
+          >
             <BkSkeleton class="home__skeleton-cover" />
             <BkSkeleton height="1.75rem" width="min(20rem, 80%)" />
             <BkSkeleton height="2.5rem" width="min(30rem, 100%)" />
@@ -154,16 +167,21 @@
       >
         {{ t("content.unavailable") }}
       </p>
-      <ul v-else class="home__grid" role="list">
-        <ProjectCard
-          v-for="project in featured"
-          :key="project.id"
-          :project="project"
-          :href="projectPath(project)"
-          :locale="currentLocale"
-          :heading-level="3"
-        />
-      </ul>
+      <CardCarousel
+        v-else
+        :items="featured"
+        :key-of="idKey"
+        :label="t('home.sections.projects')"
+      >
+        <template #default="{ item: project }">
+          <ProjectCard
+            :project="project"
+            :href="projectPath(project)"
+            :locale="currentLocale"
+            :heading-level="3"
+          />
+        </template>
+      </CardCarousel>
     </SectionShell>
 
     <SectionShell
@@ -204,6 +222,7 @@ import { useI18n } from "vue-i18n";
 import EventCard from "@/components/events/EventCard.vue";
 import LocalizedRichText from "@/components/content/LocalizedRichText.vue";
 import ProjectCard from "@/components/projects/ProjectCard.vue";
+import CardCarousel from "@/components/common/CardCarousel.vue";
 import SectionShell from "@/components/home/SectionShell.vue";
 import { watchDeepLink } from "@/shared/content/deepLink";
 import { mainNavItems } from "@/config/navigation";
@@ -215,7 +234,7 @@ import {
   useProjects,
   type ProjectSummaryView
 } from "@/features/projects/useProjects";
-import { featuredProjects } from "@/features/projects/ordering";
+import { pinnedThenRecent } from "@/features/projects/ordering";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/features/i18n/locales";
 
 /**
@@ -225,9 +244,13 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "@/features/i18n/locales";
  * framed by `SectionShell`; every section maps its own `ContentResult` state
  * to markup, so one failure — a calendar 502, an unpublished page — can
  * never blank the others (PRODUCT_REQUIREMENTS.md §5). Ordering rules are
- * NOT re-implemented here: featured/recent ordering is
- * `featuredProjects()`, and the nearest-upcoming sort belongs to the events
- * hook. Project links use the canonical slug under the rendering text's owning
+ * NOT re-implemented here: the five-slot project order is the listing's
+ * `pinnedThenRecent()` (T-050 coordination — one selection for both views),
+ * and the nearest-upcoming sort belongs to the events hook. The events
+ * section frame itself is dropped when there are no upcoming events (T-050:
+ * an empty calendar is not content worth a heading), while loading and
+ * unavailable keep their announced states. Project links use the canonical
+ * slug under the rendering text's owning
  * locale prefix (English for fallback rows). PublicLayout provides the shell —
  * do NOT add AppShell here.
  */
@@ -236,12 +259,22 @@ const route = useRoute();
 
 // T-039 review (C1): search results and shared hashes land on the homepage
 // sections. The section ids exist from the first render (each SectionShell
-// always renders, its own data state inside), so readiness is immediate —
-// the watcher only needs the hash.
+// renders its own data state immediately), so readiness is immediate — the
+// watcher only needs the hash. One deliberate exception (T-050): `#upcoming`
+// is absent when the calendar has no upcoming events; `applyDeepLink` treats
+// a missing section as "wait, then give up silently", never an error.
 watchDeepLink({ hash: () => route.hash, isReady: () => true });
 
-/** Nearest upcoming events / featured projects shown on the home page. */
-const SECTION_CAP = 3;
+/**
+ * Homepage carousel slots (T-050 UI lane). The rail shows five cards at
+ * ≥1280 px, three at 768–1279, and a peeked 1.15 below that; the SELECTION
+ * fills all five slots (CardCarousel only decides how many are visible).
+ * `SKELETON_ROWS` stays a short stacked placeholder list — the loading block
+ * is a column, not a rail, and five stacked event skeletons would push the
+ * fold away before content replaces them.
+ */
+const HOME_SLOTS = 5;
+const SKELETON_ROWS = 3;
 
 const currentLocale = computed<Locale>(() => {
   const { locale } = route.params as { locale?: unknown };
@@ -261,15 +294,19 @@ const cta = homeCta;
 
 const upcomingEvents = computed(() =>
   eventsResult.value.kind === "ok"
-    ? eventsResult.value.items.slice(0, SECTION_CAP)
+    ? eventsResult.value.items.slice(0, HOME_SLOTS)
     : []
 );
 
-// `featuredProjects` already excludes drafts/archived rows and falls back to
-// most-recently-updated published when nothing is featured (T-015 helpers).
+// The homepage rail and the projects listing share ONE selection (T-050
+// coordination): `pinnedThenRecent` — published-only, pinned by
+// `featured_rank` first, the rest newest-first by `start_date`
+// (fallback `published_at`), undated last, id-stable; duplicates are
+// structurally impossible (disjoint rank/null sets). Slicing here just caps
+// the five carousel slots.
 const featured = computed<readonly ProjectSummaryView[]>(() =>
   projectsResult.value.kind === "ok"
-    ? featuredProjects(projectsResult.value.items).slice(0, SECTION_CAP)
+    ? pinnedThenRecent(projectsResult.value.items).slice(0, HOME_SLOTS)
     : []
 );
 
@@ -282,6 +319,15 @@ const exploreItems = computed(() =>
     item => !["about", "projects", "events"].includes(item.routeName)
   )
 );
+
+/**
+ * Stable carousel key for both rail item types (`EventView` and
+ * `ProjectSummaryView` carry a non-null unique `id`). Passed explicitly so
+ * CardCarousel never falls back to index-keying a reshuffled catalogue.
+ */
+function idKey(item: { readonly id: string }): string {
+  return item.id;
+}
 
 function projectPath(project: ProjectSummaryView): string {
   // Owning-locale rule: the slug is canonical (never localized), but strict
@@ -353,9 +399,9 @@ function projectPath(project: ProjectSummaryView): string {
   margin-bottom: 1.5rem;
 }
 
-/* In the grid the row gap provides the separation; the event skeleton's
+/* In the rail the row gap provides the separation; the event skeleton's
    stacked-card margin would otherwise add height to each row. */
-.home__grid .home__skeleton-card {
+.home__skeleton-rail .home__skeleton-card {
   margin-bottom: 0;
 }
 
@@ -387,26 +433,44 @@ function projectPath(project: ProjectSummaryView): string {
   );
 }
 
-/* m6: single readable column, capped so cards do not stretch airily on
-   wide desktops. */
-.home__stack {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-  max-width: 48rem;
+/*
+ * Five-slot skeleton rail for the projects section. The slot widths mirror
+ * CardCarousel's own breakpoint math (5/3/1.15 at 1280/768/0) because the
+ * placeholder must measure like the content that replaces it — if these two
+ * ever drift, the loading swap jumps. Keep them in sync deliberately.
+ */
+.home__skeleton-rail {
+  --home-skeleton-gap: 1rem;
+  --home-skeleton-slots: 1.15;
+
+  display: flex;
+  gap: var(--home-skeleton-gap);
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
 }
 
-/** Same fluid rule as the listing pages (D4 rhythm carried to the home). */
-.home__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: 2rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+@media (min-width: 768px) {
+  .home__skeleton-rail {
+    --home-skeleton-slots: 3;
+    --home-skeleton-gap: 1.25rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .home__skeleton-rail {
+    --home-skeleton-slots: 5;
+    --home-skeleton-gap: 1.5rem;
+  }
+}
+
+.home__skeleton-card--slot {
+  flex: 0 0
+    calc(
+      (100% - (var(--home-skeleton-slots) - 1) * var(--home-skeleton-gap)) /
+        var(--home-skeleton-slots)
+    );
 }
 
 .home__cta--primary {

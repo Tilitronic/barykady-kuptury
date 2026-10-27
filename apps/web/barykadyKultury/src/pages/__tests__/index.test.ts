@@ -259,7 +259,8 @@ describe("mission section", () => {
 });
 
 describe("upcoming events section", () => {
-  it("shows the nearest three upcoming events in order", async () => {
+  // T-050 UI lane: the section is a five-slot carousel rail.
+  it("shows the nearest five upcoming events in order", async () => {
     stubFetch(
       okBody([
         calendarEvent({
@@ -273,6 +274,11 @@ describe("upcoming events section", () => {
           start: "2030-06-01T10:00:00+02:00"
         }),
         calendarEvent({
+          id: "e6",
+          title: "Sixth event",
+          start: "2030-11-01T10:00:00+02:00"
+        }),
+        calendarEvent({
           id: "e3",
           title: "Third event",
           start: "2030-08-01T10:00:00+02:00"
@@ -281,6 +287,11 @@ describe("upcoming events section", () => {
           id: "e2",
           title: "Second event",
           start: "2030-07-01T10:00:00+02:00"
+        }),
+        calendarEvent({
+          id: "e5",
+          title: "Fifth event",
+          start: "2030-10-01T10:00:00+02:00"
         })
       ])
     );
@@ -291,31 +302,47 @@ describe("upcoming events section", () => {
     });
 
     const cards = wrapper.findAll(".event-card");
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(5);
     expect(cards[0]!.text()).toContain("First event");
     expect(cards[1]!.text()).toContain("Second event");
     expect(cards[2]!.text()).toContain("Third event");
-    expect(wrapper.text()).not.toContain("Fourth event");
+    expect(cards[3]!.text()).toContain("Fourth event");
+    expect(cards[4]!.text()).toContain("Fifth event");
+    expect(wrapper.text()).not.toContain("Sixth event");
+
+    // The five cards sit in the shared rail: one labelled scroll region.
+    const region = wrapper.get(".home-events [role='region']");
+    expect(region.attributes("aria-label")).toBe("Upcoming events");
 
     expect(
       wrapper.get(".home-events .section-shell__view-all").attributes("href")
     ).toBe("/en/events");
   });
 
-  it("renders the translated empty state with a link to all events", async () => {
+  // T-050 AC4: an empty calendar renders NO section at all — no heading, no
+  // anchor, no view-all link. (Loading and unavailable are states and stay.)
+  it("does not render the events section when there are no upcoming events", async () => {
     stubFetch(okBody([]));
     const { wrapper } = await mountHome({
       site_pages: [HOME_PAGE_ROW],
-      projects: [],
+      projects: [projectRow("p1", "Alpha project")],
       calendar_event_links: []
     });
 
-    expect(wrapper.get(".home-events__state").text()).toContain(
-      "No upcoming events right now."
-    );
-    expect(
-      wrapper.get(".home-events .section-shell__view-all").attributes("href")
-    ).toBe("/en/events");
+    expect(wrapper.find(".home-events").exists()).toBe(false);
+    expect(wrapper.find("section#upcoming").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("No upcoming events right now.");
+
+    // The h2 outline is only the remaining three sections.
+    expect(wrapper.findAll("h2").map(h => h.text())).toEqual([
+      "Our mission",
+      "Featured projects",
+      "Explore"
+    ]);
+
+    // Independence survives: the other sections render normally.
+    expect(wrapper.text()).toContain("HOME-INTRO body from site_pages.");
+    expect(wrapper.findAll(".project-card")).toHaveLength(1);
   });
 
   it("isolates a calendar failure: compact message + link, mission and projects intact", async () => {
@@ -360,51 +387,69 @@ describe("upcoming events section", () => {
 });
 
 describe("featured projects section", () => {
-  it("renders featured projects in configured order and never a draft", async () => {
+  // T-050 AC3 + coordination with 456c119: the rail fills five slots with
+  // `pinnedThenRecent` — pinned in rank order first, then the newest
+  // published projects as fill. A published "not featured" row therefore
+  // DOES appear now; drafts never do.
+  it("renders pinned projects in rank order, fills with recent published, never a draft", async () => {
     stubFetch(okBody([]));
     const { wrapper } = await mountHome({
       site_pages: [HOME_PAGE_ROW],
       calendar_event_links: [],
       projects: [
-        projectRow("p2", "Second featured", { featured_rank: 2 }),
-        projectRow("p1", "First featured", { featured_rank: 1 }),
-        projectRow("p3", "Not featured"),
+        projectRow("p2", "Second featured", {
+          featured_rank: 2,
+          start_date: "2026-02-01"
+        }),
+        projectRow("p1", "First featured", {
+          featured_rank: 1,
+          start_date: "2026-05-01"
+        }),
+        projectRow("p3", "Recent fill", { start_date: "2026-06-01" }),
         projectRow("p9", "DRAFT LEAK", {
           status: "draft",
-          featured_rank: 0
+          featured_rank: 0,
+          start_date: "2026-07-01"
         })
       ]
     });
 
     const cards = wrapper.findAll(".project-card");
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
     expect(cards[0]!.text()).toContain("First featured");
     expect(cards[1]!.text()).toContain("Second featured");
+    // Fill is date-descending: "Recent fill" (June) after the pinned pair.
+    expect(cards[2]!.text()).toContain("Recent fill");
     expect(wrapper.text()).not.toContain("DRAFT LEAK");
-    expect(wrapper.text()).not.toContain("Not featured");
+
+    const region = wrapper.get(".home-projects [role='region']");
+    expect(region.attributes("aria-label")).toBe("Featured projects");
   });
 
-  it("falls back to most-recently-updated published when none are featured", async () => {
+  it("orders the no-pinned fill by start_date, falling back to published_at", async () => {
     stubFetch(okBody([]));
     const { wrapper } = await mountHome({
       site_pages: [HOME_PAGE_ROW],
       calendar_event_links: [],
       projects: [
-        projectRow("p1", "Oldest", { updated_at: "2026-01-01T00:00:00Z" }),
-        projectRow("p2", "Newest", { updated_at: "2026-03-01T00:00:00Z" }),
-        projectRow("p3", "Middle", { updated_at: "2026-02-01T00:00:00Z" })
+        projectRow("p1", "Dated June", { start_date: "2026-06-01" }),
+        projectRow("p2", "Undated fresh publish", {
+          start_date: null,
+          published_at: "2026-07-01T00:00:00Z"
+        }),
+        projectRow("p3", "Dated April", { start_date: "2026-04-01" })
       ]
     });
 
     const cards = wrapper.findAll(".project-card");
     expect(cards.map(card => card.text())).toEqual([
-      expect.stringContaining("Newest"),
-      expect.stringContaining("Middle"),
-      expect.stringContaining("Oldest")
+      expect.stringContaining("Undated fresh publish"),
+      expect.stringContaining("Dated June"),
+      expect.stringContaining("Dated April")
     ]);
   });
 
-  it("caps the section at three projects", async () => {
+  it("caps the rail at five slots when the catalogue is larger", async () => {
     stubFetch(okBody([]));
     const { wrapper } = await mountHome({
       site_pages: [HOME_PAGE_ROW],
@@ -413,12 +458,14 @@ describe("featured projects section", () => {
         projectRow("p1", "One", { featured_rank: 1 }),
         projectRow("p2", "Two", { featured_rank: 2 }),
         projectRow("p3", "Three", { featured_rank: 3 }),
-        projectRow("p4", "Four", { featured_rank: 4 })
+        projectRow("p4", "Four", { featured_rank: 4 }),
+        projectRow("p5", "Five", { featured_rank: 5 }),
+        projectRow("p6", "Six", { featured_rank: 6 })
       ]
     });
 
-    expect(wrapper.findAll(".project-card")).toHaveLength(3);
-    expect(wrapper.text()).not.toContain("Four");
+    expect(wrapper.findAll(".project-card")).toHaveLength(5);
+    expect(wrapper.text()).not.toContain("Six");
   });
 
   it("links an English fallback card under the English owning locale", async () => {
@@ -451,8 +498,9 @@ describe("featured projects section", () => {
   });
 
   it("models the 16:9 cover in the projects loading skeleton", async () => {
-    // The real card reserves a 16:9 cover; the skeleton must reserve the same
-    // space so the swap to content causes no vertical jump (T-037 carry-over).
+    // The real card reserves a 16:9 cover; the skeleton repeats the same box
+    // and — T-050 — mirrors the five-slot rail widths so the swap to content
+    // causes no horizontal jump.
     let release: ((r: Response) => void) | undefined;
     stubFetch(() => new Promise<Response>(resolve => (release = resolve)));
 
@@ -468,10 +516,11 @@ describe("featured projects section", () => {
 
     const cover = wrapper.get(".home-projects .home__skeleton-cover");
     expect(cover.classes()).toContain("q-skeleton");
-    // One placeholder per skeleton card (SECTION_CAP = 3).
+    // One placeholder per rail slot (HOME_SLOTS = 5).
     expect(
       wrapper.findAll(".home-projects .home__skeleton-cover")
-    ).toHaveLength(3);
+    ).toHaveLength(5);
+    expect(wrapper.findAll(".home__skeleton-card--slot")).toHaveLength(5);
 
     release!(okBody([]));
     await flush();

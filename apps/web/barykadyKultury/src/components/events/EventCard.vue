@@ -56,6 +56,28 @@
         <span class="event-card__sr">{{ t("events.projectLabel") }}</span>
         {{ event.project.title }}
       </RouterLink>
+
+      <!--
+        T-050 UI lane: "add to calendar" — the URL comes from the pure
+        googleCalendarLink builder, so this template only binds pre-encoded
+        output; untrusted Calendar text never becomes markup. It is a quiet
+        text link, not a third pill (design decision): the card keeps the
+        one-scarlet rule (D2) and pill fatigue down; the 44 px box below the
+        action row keeps the touch target well above 24 px.
+      -->
+      <a
+        v-if="calendarHref"
+        class="event-card__calendar event-card__link--quiet focus-ring"
+        :href="calendarHref"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ t("events.addToCalendar") }}
+        <!-- SR-only event title: five identical "Add to calendar" links in
+             one carousel must be tellable apart (WCAG 2.4.4). -->
+        <span class="event-card__sr">{{ event.title }}</span>
+        <span class="event-card__sr">{{ t("content.opensInNewTab") }}</span>
+      </a>
     </div>
 
     <!--
@@ -82,6 +104,7 @@ import { useI18n } from "vue-i18n";
 
 import type { EventView } from "@/features/events/useEvents";
 import { excerptText, formatEventWhen } from "@/features/events/formatEvent";
+import { googleCalendarLink } from "@/features/events/googleCalendarLink";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/features/i18n/locales";
 
 /**
@@ -128,6 +151,13 @@ const when = computed(() => formatEventWhen(props.event, activeLocale.value));
 const excerpt = computed(() =>
   props.event.description ? excerptText(props.event.description) : null
 );
+
+/**
+ * Prefilled Google Calendar template URL, or null for an unserializable
+ * start (the link then disappears; the card stays). Encoding lives in the
+ * pure builder — the template binds pre-encoded output only.
+ */
+const calendarHref = computed(() => googleCalendarLink(props.event));
 </script>
 
 <style scoped>
@@ -220,6 +250,31 @@ const excerpt = computed(() =>
 }
 
 .event-card__link--ghost:hover {
+  text-decoration: none;
+}
+
+/*
+ * T-050: the add-to-calendar quiet link. Same sentence-case underlined text
+ * as the DS body links, but with a 44 px target box (WCAG 2.5.5/2.5.8 —
+ * 24 px is the floor, this matches the pill targets above it). It is styled
+ * deliberately quieter than the two pills so the one-scarlet primary (D2)
+ * and the project wayfinding pill keep their hierarchy; in the homepage
+ * carousel it lands on the last visual row of the card.
+ */
+.event-card__link--quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.375rem 0.25rem;
+  color: var(--color-link);
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: break-word;
+}
+
+.event-card__link--quiet:hover,
+.event-card__link--quiet:focus-visible {
   text-decoration: none;
 }
 

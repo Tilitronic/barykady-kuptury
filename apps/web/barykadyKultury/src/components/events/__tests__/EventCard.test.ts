@@ -222,4 +222,83 @@ describe("EventCard", () => {
     expect(wrapper.get(".event-card__when").text()).toContain("16:00");
     expect(wrapper.find(".event-card__all-day").exists()).toBe(false);
   });
+
+  // T-050 UI lane: "add to calendar" — a visible LINK (not a button), built
+  // by the pure googleCalendarLink module. The card only wires it in and
+  // keeps untrusted text out of the DOM (URL parameters only, never v-html).
+  describe("add to calendar", () => {
+    it("renders an external add-to-calendar link on every event card", async () => {
+      const wrapper = await mountCard(
+        eventView({ registrationUrl: null, project: null }),
+        { projectHref: null }
+      );
+
+      const link = wrapper.get(".event-card__calendar");
+      expect(link.element.tagName).toBe("A");
+      expect(link.text()).toContain("Add to calendar");
+      expect(link.attributes("target")).toBe("_blank");
+      expect(link.attributes("rel")).toBe("noopener noreferrer");
+
+      const url = new URL(link.attributes("href")!);
+      expect(url.origin + url.pathname).toBe(
+        "https://calendar.google.com/calendar/render"
+      );
+      expect(url.searchParams.get("action")).toBe("TEMPLATE");
+      expect(url.searchParams.get("text")).toBe("Sample timed event");
+      // 16:00–18:00 + 02:00 → 14:00–16:00 UTC stamps.
+      expect(url.searchParams.get("dates")).toBe(
+        "20300514T140000Z/20300514T160000Z"
+      );
+      expect(url.searchParams.get("location")).toBe("Sample venue, Warszawa");
+      expect(url.searchParams.get("details")).toBe(
+        "A plain-text description from the calendar adapter."
+      );
+    });
+
+    it("uses the date-only form for all-day events", async () => {
+      const wrapper = await mountCard(
+        eventView({
+          start: "2030-06-01",
+          end: "2030-06-04",
+          allDay: true
+        })
+      );
+
+      const url = new URL(
+        wrapper.get(".event-card__calendar").attributes("href")!
+      );
+      // The wire end is exclusive (RFC 5545) — passed through untouched.
+      expect(url.searchParams.get("dates")).toBe("20300601/20300604");
+    });
+
+    it("names the link after the event for screen readers", async () => {
+      const wrapper = await mountCard(eventView());
+
+      const link = wrapper.get(".event-card__calendar");
+      // Visible text stays short (WCAG 2.5.3: the name contains the label);
+      // the event title and the new-tab state ride in sr-only spans.
+      expect(link.text()).toContain("Sample timed event");
+      expect(link.text()).toContain("opens in a new tab");
+    });
+
+    it("translates the action and keeps it a link in every locale", async () => {
+      const wrapper = await mountCard(eventView({ title: "Warsztat" }), {
+        locale: "pl"
+      });
+
+      const link = wrapper.get(".event-card__calendar");
+      expect(link.text()).toContain("Dodaj do kalendarza");
+      expect(link.element.tagName).toBe("A");
+    });
+
+    it("omits the link when the start instant cannot be serialized", async () => {
+      const wrapper = await mountCard(eventView({ start: "not-a-date" }));
+
+      expect(wrapper.find(".event-card__calendar").exists()).toBe(false);
+      // The card itself still renders — the broken date only drops the link.
+      expect(wrapper.get(".event-card__title").text()).toBe(
+        "Sample timed event"
+      );
+    });
+  });
 });

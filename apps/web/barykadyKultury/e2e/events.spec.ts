@@ -196,6 +196,52 @@ test.describe("events", () => {
     await expect(register).toHaveAttribute("rel", "noopener noreferrer");
   });
 
+  // T-050 UI lane: every card offers an add-to-calendar link that opens a
+  // prefilled Google Calendar entry — timed instants travel as UTC stamps,
+  // all-day ranges as YYYYMMDD/YYYYMMDD with the exclusive end preserved.
+  test("the add-to-calendar link prefills Google Calendar safely", async ({
+    page
+  }) => {
+    await gotoWithEvents(page);
+    await page.goto("/en/events");
+
+    // Visible label stays short; the accessible name carries the event.
+    const calendar = page.getByRole("link", {
+      name: /Add to calendar Sample timed event opens in a new tab/
+    });
+    await expect(calendar).toBeVisible();
+    await expect(calendar).toHaveAttribute("target", "_blank");
+    await expect(calendar).toHaveAttribute("rel", "noopener noreferrer");
+
+    const href = await calendar.getAttribute("href");
+    const url = new URL(href!);
+    expect(url.origin + url.pathname).toBe(
+      "https://calendar.google.com/calendar/render"
+    );
+    expect(url.searchParams.get("action")).toBe("TEMPLATE");
+    expect(url.searchParams.get("text")).toBe("Sample timed event");
+    // 16:00–18:00 Warsaw (+02:00) → 14:00–16:00 UTC.
+    expect(url.searchParams.get("dates")).toBe(
+      "20300514T140000Z/20300514T160000Z"
+    );
+    expect(url.searchParams.get("location")).toBe("Sample venue, Warszawa");
+
+    // The all-day card (single day, exclusive end) uses the date-only form.
+    const allDayHref = await page
+      .getByRole("link", {
+        name: /Add to calendar Sample all-day event opens in a new tab/
+      })
+      .getAttribute("href");
+    expect(new URL(allDayHref!).searchParams.get("dates")).toBe(
+      "20300601/20300602"
+    );
+
+    // The link is a text link with a ≥44 px target box (24 px floor).
+    const box = await calendar.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+  });
+
   test("the project link resolves to the published project detail", async ({
     page
   }) => {

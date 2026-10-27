@@ -228,16 +228,16 @@ test.describe("homepage", () => {
     await expect(eventCards.nth(1)).toContainText("Sample all-day event");
     await expect(eventCards.nth(2)).toContainText("Sample third event");
 
-    // Featured order honoured (rank 1 before rank 2); the unfeatured newest
-    // and the draft never appear.
+    // Featured order honoured (rank 1 before rank 2) and the rail FILLS its
+    // five slots with the remaining published project (T-050: one
+    // `pinnedThenRecent` selection shared with the listing page). The draft
+    // never appears. Three published rows exist, so the rail shows three.
     const projectCards = page.locator(".project-card");
-    await expect(projectCards).toHaveCount(2);
+    await expect(projectCards).toHaveCount(3);
     await expect(projectCards.nth(0)).toContainText(FIRST_FEATURED);
     await expect(projectCards.nth(1)).toContainText(SECOND_FEATURED);
+    await expect(projectCards.nth(2)).toContainText("Not Featured Project");
     await expect(page.locator("body")).not.toContainText(DRAFT_TITLE);
-    await expect(page.locator("body")).not.toContainText(
-      "Not Featured Project"
-    );
 
     // Explore routes and the section view-all links exist.
     await expect(
@@ -279,8 +279,9 @@ test.describe("homepage", () => {
     await expect(mission).not.toContainText("This page is not available.");
     await expect(mission).not.toContainText(MISSION_BODY);
 
-    // The remaining independent sections are unaffected.
-    await expect(page.locator(".project-card")).toHaveCount(2);
+    // The remaining independent sections are unaffected (rail fills to the
+    // three published rows the fixture carries).
+    await expect(page.locator(".project-card")).toHaveCount(3);
     await expect(page.locator(".event-card")).toHaveCount(3);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Barykady Kultury"
@@ -289,7 +290,7 @@ test.describe("homepage", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("falls back to recent published projects when none are featured", async ({
+  test("fills the rail with the shared pinned-then-recent selection when nothing is pinned", async ({
     page
   }) => {
     await gotoHome(page, {
@@ -297,17 +298,20 @@ test.describe("homepage", () => {
       events: []
     });
 
+    // No row carries a rank or a start date: the recent pass sorts by
+    // published_at (absent on this fixture) and the id tie-break makes the
+    // order stable — the same selection the projects listing page shows.
     const projectCards = page.locator(".project-card");
     await expect(projectCards).toHaveCount(3);
-    await expect(projectCards.nth(0)).toContainText(FIRST_FEATURED); // 2026-03
-    await expect(projectCards.nth(1)).toContainText(SECOND_FEATURED); // 2026-02-15
-    await expect(projectCards.nth(2)).toContainText("Not Featured Project"); // 2026-01
+    await expect(projectCards.nth(0)).toContainText(FIRST_FEATURED); // id 201
+    await expect(projectCards.nth(1)).toContainText(SECOND_FEATURED); // id 202
+    await expect(projectCards.nth(2)).toContainText("Not Featured Project"); // id 203
     await expect(page.locator("body")).not.toContainText(DRAFT_TITLE);
 
-    // Empty events render the intentional state with a route onward.
-    await expect(page.locator(".home-events__state")).toContainText(
-      "No upcoming events right now."
-    );
+    // T-050 AC4: with no upcoming events the whole section disappears — no
+    // heading, no anchor, no "view all" link, not just its body.
+    await expect(page.locator("#upcoming")).toHaveCount(0);
+    await expect(page.locator(".home-events")).toHaveCount(0);
   });
 
   test("a calendar 502 leaves mission and projects intact with a compact error", async ({
@@ -316,7 +320,7 @@ test.describe("homepage", () => {
     await gotoHome(page, { calendarStatus: 502 });
 
     await expect(page.getByText(MISSION_BODY)).toBeVisible();
-    await expect(page.locator(".project-card")).toHaveCount(2);
+    await expect(page.locator(".project-card")).toHaveCount(3);
     await expect(page.locator(".home-events__state")).toContainText(
       "The event calendar is temporarily unavailable."
     );
@@ -335,5 +339,168 @@ test.describe("homepage", () => {
       () => document.documentElement.scrollWidth > window.innerWidth
     );
     expect(overflow).toBe(false);
+  });
+
+  // T-050 UI lane — carousel mechanics.
+  test.describe("carousels", () => {
+    /** Six published rows: more than the rail can ever show. */
+    const RAIL_PROJECTS = [
+      ...FEATURED_PROJECTS_FIXTURE,
+      {
+        ...FEATURED_PROJECTS_FIXTURE[0]!,
+        id: "00000000-0000-4000-8000-000000000204",
+        slug: "fourth-project",
+        featured_rank: null,
+        start_date: "2026-04-01",
+        project_translations: [
+          { locale: "en", title: "Fourth Project", summary: "s", body: "b" }
+        ]
+      },
+      {
+        ...FEATURED_PROJECTS_FIXTURE[0]!,
+        id: "00000000-0000-4000-8000-000000000205",
+        slug: "fifth-project",
+        featured_rank: null,
+        start_date: "2026-05-01",
+        project_translations: [
+          { locale: "en", title: "Fifth Project", summary: "s", body: "b" }
+        ]
+      },
+      {
+        ...FEATURED_PROJECTS_FIXTURE[0]!,
+        id: "00000000-0000-4000-8000-000000000206",
+        slug: "sixth-project",
+        featured_rank: null,
+        start_date: "2026-06-01",
+        project_translations: [
+          { locale: "en", title: "Sixth Project", summary: "s", body: "b" }
+        ]
+      }
+    ];
+
+    test("shows exactly five slots and hides the sixth project at 1440 px", async ({
+      page
+    }) => {
+      await gotoHome(page, { projects: RAIL_PROJECTS });
+      await page.setViewportSize({ width: 1440, height: 900 });
+
+      // Six published rows: 2 pinned + 4 fillers. The fillers are dated
+      // 2026-04/05/06 while "Not Featured Project" (id 203) carries no
+      // dates — `pinnedThenRecent` sorts undated rows last, so exactly it
+      // misses the five slots.
+      const cards = page.locator(".home-projects .project-card");
+      await expect(cards).toHaveCount(5);
+      await expect(cards.nth(0)).toContainText(FIRST_FEATURED);
+      await expect(cards.nth(1)).toContainText(SECOND_FEATURED);
+      await expect(cards.nth(2)).toContainText("Sixth Project"); // 2026-06
+      await expect(cards.nth(3)).toContainText("Fifth Project"); // 2026-05
+      await expect(cards.nth(4)).toContainText("Fourth Project"); // 2026-04
+      await expect(page.locator("body")).not.toContainText(
+        "Not Featured Project"
+      );
+
+      // Five selected rows are all visible without scrolling the rail: the
+      // fifth card's right edge sits inside the viewport.
+      const fifthBox = await cards.nth(4).boundingBox();
+      expect(fifthBox).not.toBeNull();
+      const fits =
+        fifthBox!.x + fifthBox!.width <=
+        (await page.evaluate(() => window.innerWidth));
+      expect(fits, "the fifth slot is not fully visible at 1440 px").toBe(true);
+
+      // Everything fits: both ends are reached, both buttons disabled.
+      // (The controls are siblings of the rail inside `.card-carousel`.)
+      const carousel = page.locator(".home-projects .card-carousel");
+      await expect(
+        carousel.getByRole("button", { name: "Previous item" })
+      ).toBeDisabled();
+      await expect(
+        carousel.getByRole("button", { name: "Next item" })
+      ).toBeDisabled();
+    });
+
+    test("the rail scrolls with prev/next: start edge disabled, next moves, end edge disables back", async ({
+      page
+    }) => {
+      await gotoHome(page, { projects: RAIL_PROJECTS });
+      await page.setViewportSize({ width: 768, height: 900 });
+
+      const rail = page.locator(".home-projects .card-carousel__rail");
+      await expect(rail).toHaveCount(1);
+      await expect(rail).toBeVisible();
+
+      const carousel = page.locator(".home-projects .card-carousel");
+      const previous = carousel.getByRole("button", {
+        name: "Previous item"
+      });
+      const next = carousel.getByRole("button", { name: "Next item" });
+      await expect(previous).toBeDisabled();
+      await expect(next).toBeEnabled();
+
+      await next.click();
+      await expect
+        .poll(() => rail.evaluate(element => element.scrollLeft))
+        .toBeGreaterThan(0);
+      await expect(previous).toBeEnabled();
+
+      // Reach the end edge: three clicks at 3 visible slots (6 rows) puts
+      // the last card in view.
+      await next.click();
+      await next.click();
+      await expect
+        .poll(() =>
+          rail.evaluate(
+            element =>
+              element.scrollLeft + element.clientWidth >=
+              element.scrollWidth - 2
+          )
+        )
+        .toBe(true);
+      await expect(next).toBeDisabled();
+
+      await expectNoSeriousViolations(page);
+    });
+
+    test("the events rail caps at five cards and every card offers add-to-calendar", async ({
+      page
+    }) => {
+      // Seven upcoming events: the two shared fixtures (May timed, June
+      // all-day), the third (July) and four extras — only the soonest five
+      // may enter the rail.
+      const extras: CalendarEvent[] = [4, 5, 6, 7].map(day => ({
+        id: `fixture-event-extra-${day}`,
+        title: `Extra event ${day}`,
+        start: `2030-06-0${day}T09:00:00+02:00`,
+        end: null,
+        allDay: false,
+        timezone: "Europe/Warsaw",
+        location: null,
+        description: null,
+        registrationUrl: null
+      }));
+      await gotoHome(page, {
+        events: [...extras, THIRD_EVENT, ...CALENDAR_EVENTS_FIXTURE]
+      });
+
+      const cards = page.locator(".home-events .event-card");
+      await expect(cards).toHaveCount(5);
+      // Soonest-first: May timed, June all-day, June extras 4–6; the July
+      // third event and extra 7 are past the five slots.
+      await expect(cards.nth(0)).toContainText("Sample timed event");
+      await expect(cards.nth(4)).toContainText("Extra event 6");
+      await expect(page.locator("body")).not.toContainText("Extra event 7");
+      await expect(page.locator("body")).not.toContainText(
+        "Sample third event"
+      );
+
+      // The rail region carries its accessible name, and every card links
+      // to a prefilled Google Calendar entry.
+      await expect(
+        page.locator(".home-events [role='region']")
+      ).toHaveAccessibleName("Upcoming events");
+      await expect(
+        page.locator(".home-events .event-card__calendar")
+      ).toHaveCount(5);
+    });
   });
 });
