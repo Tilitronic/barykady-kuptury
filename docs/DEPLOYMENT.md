@@ -46,19 +46,19 @@ here is optional, and the order matters: the admin user can only be created
 after the hosted project exists, and the CSP pin only works when the production
 URL is known at build time.
 
-| # | Step | Detail |
-|---|---|---|
-| 1 | Create the Supabase project and note `https://<project-ref>.supabase.co`, the publishable key, and the secret key | §2.1 |
-| 2 | `supabase link --project-ref <project-ref>` then `supabase db push` (migrations only — never dashboard edits) | §2.2 |
-| 3 | Create the storage buckets and policies | §2.3 |
-| 4 | Hosted auth settings: password ≥12 with mixed case+digits, TOTP MFA on, sessions 12 h / 4 h idle, JWT 3600 s | §2.4 |
-| 5 | **Create the root administrator** and send the set-password link; then enrol that account in TOTP | §2.5 |
-| 6 | Create the Netlify site from the repo root; set build/publish exactly as `netlify.toml` | §3.1–§3.2 |
-| 7 | Set env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SITE_URL` (browser) and `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (server). Never mix the scopes | §3.4, `docs/environment.md` |
-| 8 | Deploy, then confirm the build log does **not** print `[csp] … falling back` (that means the CSP kept the wildcard) | §3.5 |
-| 9 | Google Calendar: public calendar + API key restricted to the Calendar API, then `GOOGLE_CALENDAR_ID` + `GOOGLE_CALENDAR_API_KEY` (server scope) | §4, `docs/GOOGLE_CALENDAR.md` |
-| 10 | Verify: `VITE_SUPABASE_URL=https://<project-ref>.supabase.co pnpm verify:deploy`, then the post-deploy smoke list | §5 |
-| 11 | First sign-in: root admin signs in, enrols TOTP, creates the first real project and marks it pinned | §2.5, §5 |
+| # | Step | Why it matters | Detail |
+|---|---|---|---|
+| 1 | Create the Supabase project; note URL, publishable key, secret key | Every later step addresses this project; the keys are the only credentials the app and functions use | §2.1 |
+| 2 | `supabase link` + `supabase db push` | The schema, RLS and RPCs are the authorization boundary — a dashboard-only schema drifts from the repo and cannot be reviewed | §2.2 |
+| 3 | Confirm the three storage buckets | Buckets are created by migrations; manual creation silently loses the policies that police uploads | §2.3 |
+| 4 | Hosted auth settings (password ≥12, TOTP, 12 h/4 h sessions) | `config.toml` is local-only; without this the hosted project keeps the permissive defaults | §2.4 |
+| 5 | Create the root administrator, send the set-password link, enrol TOTP | There is no sign-up; the first admin cannot exist any other way, and MFA is only effective once enrolled | §2.5 |
+| 6 | Create the Netlify site with the exact base/build/publish | Netlify resolves paths from `base`; the lockfile lives in the app workspace, so the install step is mandatory | §3.1–§3.2 |
+| 7 | Set browser and server env vars in their correct scopes | A server secret in a `VITE_*` name is inlined into the public bundle; the reverse leaves functions failing closed | §3.4 |
+| 8 | Deploy and check the build log for `[csp] … falling back` | That warning means the CSP kept the wildcard instead of pinning your origin | §3.5 |
+| 9 | Create the public calendar + restricted API key, set both env vars | The calendar is read server-side only; a private calendar or a key without Calendar API access fails closed | §4 |
+| 10 | Run `pnpm verify:deploy` and the smoke list | Catches misconfigured paths, CSP, function reachability and security headers before real visitors do | §5 |
+| 11 | First sign-in, enrol TOTP, publish the first pinned project | Proves the whole admin path end to end on the real project | §2.5, §5 |
 
 **Root user — create it now?** No. Local `admin@demo.local` is a demo fixture and
 must never reach production. The root administrator is a production step (§2.5)
@@ -231,19 +231,19 @@ runbook is the Appendix of
 
 ```bash
 export SUPABASE_URL="https://<project-ref>.supabase.co"
-export SUPABASE_SERVICE_ROLE_KEY="<service-role-key>"
+export SUPABASE_SECRET_KEY="<secret-key>"
 
 AUTH=(
-  -H "apikey: $SUPABASE_SERVICE_ROLE_KEY"
-  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY"
+  -H "apikey: $SUPABASE_SECRET_KEY"
+  -H "Authorization: Bearer $SUPABASE_SECRET_KEY"
   -H "Content-Type: application/json"
 )
 ```
 
-> This snippet uses the legacy variable name because it predates the per-purpose
-> key migration. `SUPABASE_SECRET_KEY` is the preferred server name going
-> forward (§3.4); use whichever value the hosted project issues today, and never
-> commit it.
+> `SUPABASE_SECRET_KEY` is the preferred server name (§3.4); if your project
+> still issues the legacy project-wide key, set it as
+> `SUPABASE_SERVICE_ROLE_KEY` and the same snippet works unchanged. Never commit
+> or log either value.
 
 Create a **root** administrator. The canonical root claim is
 `app_metadata.role = "admin"` (D-17); root does not need scopes.

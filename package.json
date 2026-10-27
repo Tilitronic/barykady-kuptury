@@ -22,7 +22,8 @@
     "demo:stop": "bun scripts/demo/stop.mjs",
     "demo:check": "bun scripts/demo/check.mjs",
     "demo:calendar": "bun mock/calendar/server.ts",
-    "types:db": "pnpm --dir apps/web/barykadyKultury exec supabase --workdir \"$PWD\" gen types typescript --local > apps/web/barykadyKultury/src/types/database.types.tmp && mv apps/web/barykadyKultury/src/types/database.types.tmp apps/web/barykadyKultury/src/types/database.types.ts && pnpm --dir apps/web/barykadyKultury exec oxfmt src/types/database.types.ts"
+    "types:db": "pnpm --dir apps/web/barykadyKultury exec supabase --workdir \"$PWD\" gen types typescript --local > apps/web/barykadyKultury/src/types/database.types.tmp && mv apps/web/barykadyKultury/src/types/database.types.tmp apps/web/barykadyKultury/src/types/database.types.ts && pnpm --dir apps/web/barykadyKultury exec oxfmt src/types/database.types.ts",
+    "verify:deploy": "pnpm --dir apps/web/barykadyKultury verify:deploy"
   },
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
