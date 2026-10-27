@@ -1,0 +1,28 @@
+flowchart TD
+    subgraph ID["Identity — Supabase Auth app_metadata (server-controlled, D-17/D-42)"]
+        ROOT["ROOT ADMIN<br/>app_metadata.role = 'admin'<br/>full bypass, stays canonical"]
+        EDA["EDITOR A<br/>app_metadata.scopes =<br/>['publications:write','importer']"]
+        EDB["EDITOR B<br/>app_metadata.scopes =<br/>['projects:write']"]
+    end
+    ROOT -- "grants/revokes via Admin API runbook<br/>(service-role only — never client-side)" --> EDA
+    ROOT -- "grants / revokes" --> EDB
+
+    subgraph ENF["Enforcement — PostgreSQL RLS + Storage (single helpers, D-21 deny-by-default)"]
+        H1["is_admin() — unchanged"]
+        H2["has_capability(text) — new,<br/>reads request.jwt.claims app_metadata.scopes"]
+        P["write policy per table:<br/>is_admin() OR has_capability('<feature>:write')"]
+    end
+    ROOT --> H1 --> P
+    EDA --> H2 --> P
+    EDB --> P
+
+    subgraph IMP["Google import — per-admin OAuth + Picker (D-31/D-41, drive.file only)"]
+        CONSENT["Editor's one-time Google consent<br/>→ refresh token in google_connections<br/>(pgcrypto-encrypted, service-role-only table)"]
+        PICKER["Google Picker → doc id<br/>(this click is what makes the file<br/>visible to the drive.file scope)"]
+        BG["Netlify background fn:<br/>verify JWT + importer capability →<br/>use LINK-OWNER's token →<br/>export DOCX → converter → persist<br/>requested_by = editor id"]
+        SCHED["Nightly revalidation:<br/>rides link-owner's stored token;<br/>if revoked/left → last copy stays,<br/>error surfaces, another editor re-links"]
+    end
+    EDA -- "importer scope gate" --> CONSENT
+    CONSENT --> PICKER --> BG
+    BG --> P
+    SCHED --> BG
