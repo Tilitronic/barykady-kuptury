@@ -23,7 +23,7 @@ Everything below is implemented and covered by the clean-checkout gate
 | Area | Tickets | Shipped capability |
 |---|---|---|
 | Foundation | T-001–T-005 | Single-repo Quasar app, unit/component + Playwright harnesses, eight CI gates mirrored by `scripts/ci-local.sh`. |
-| Design system | T-006–T-008 | Brand tokens (SCARLET/NERO/GRAY93), self-hosted GNU FreeSerif (D-40), logo/favicons. |
+| Design system | T-006–T-008 | Brand tokens (SCARLET/NERO/GRAY93), self-hosted GNU FreeSans (D-57; D-40 kept for licensing/subsetting rationale), logo/favicons. |
 | Public shell | T-009–T-011 | Locale routing (`/en`, `/pl`, `/uk`), theme preference, header/nav/footer, skip link, social slots (T-043). |
 | Data & security | T-012–T-015 | Content schema, RLS + admin claim, Storage policies, generated DB types and feature data-access modules. |
 | Public content | T-016–T-025 (T-020 parked) | About (mission/history/values/aims, team, documents reader), projects, contact, support, read-only Google Calendar adapter, events, homepage composition. **Publications are parked for the next release** (D-54). |
