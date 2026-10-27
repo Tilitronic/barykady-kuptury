@@ -107,8 +107,11 @@ describe("AdminProjectEditPage cover upload (T-029 seam)", () => {
 
     expect(fake.storageCalls).toHaveLength(0);
     expect(fake.rpcCalls).toHaveLength(0);
+    // QFile enforces `accept` before emitting, so the unsupported SVG is
+    // stopped at the picker and reported with the same non-image message the
+    // upload seam uses. No bytes and no row write may follow.
     expect(wrapper.get('[data-testid="project-status-message"]').text()).toBe(
-      "The cover image could not be uploaded."
+      "Choose a PNG, JPEG or WebP image."
     );
 
     // ── Valid upload: object key persisted, old object removed after save. ─

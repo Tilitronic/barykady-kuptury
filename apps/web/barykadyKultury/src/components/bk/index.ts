@@ -29,6 +29,8 @@ export { default as BkCheckbox } from "./BkCheckbox.vue";
 export { default as BkConfirmDialog } from "./BkConfirmDialog.vue";
 /** Disclosure primitive for TOC-style groups (D-34). */
 export { default as BkExpansionItem } from "./BkExpansionItem.vue";
+/** File picker (QFile, not QUploader) with the brand outlined field treatment. */
+export { default as BkFile } from "./BkFile.vue";
 /** Form wrapper that keeps Quasar's submit/validation semantics. */
 export { default as BkForm } from "./BkForm.vue";
 /** Text field with the brand outlined treatment and live attribute merging (T-048). */

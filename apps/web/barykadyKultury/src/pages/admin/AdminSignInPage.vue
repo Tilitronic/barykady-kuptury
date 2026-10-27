@@ -22,73 +22,45 @@
     <h1 class="admin-signin__heading">{{ t("admin.signIn.heading") }}</h1>
     <p class="admin-signin__intro">{{ t("admin.signIn.intro") }}</p>
 
-    <form class="admin-signin__form" novalidate @submit.prevent="onSubmit">
-      <div class="admin-field">
-        <label class="admin-field__label" for="admin-email">
-          {{ t("admin.signIn.emailLabel") }}
-        </label>
-        <input
-          id="admin-email"
-          ref="emailInput"
-          v-model.trim="email"
-          class="admin-field__input focus-ring"
-          type="email"
-          name="email"
-          autocomplete="email"
-          autocapitalize="none"
-          spellcheck="false"
-          :disabled="pending"
-          :aria-invalid="fieldErrors.email ? 'true' : undefined"
-          :aria-describedby="
-            fieldErrors.email ? 'admin-email-error' : undefined
-          "
-          @input="fieldErrors.email = null"
-        />
-        <p
-          v-if="fieldErrors.email"
-          id="admin-email-error"
-          class="admin-field__error"
-        >
-          {{ fieldErrors.email }}
-        </p>
-      </div>
+    <BkForm class="admin-signin__form" novalidate @submit.prevent="onSubmit">
+      <BkInput
+        v-model.trim="email"
+        for="admin-email"
+        :label="t('admin.signIn.emailLabel')"
+        type="email"
+        name="email"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        :disable="pending"
+        :error="fieldErrors.email !== null"
+        :error-message="fieldErrors.email ?? undefined"
+        @update:model-value="fieldErrors.email = null"
+      />
 
-      <div class="admin-field">
-        <label class="admin-field__label" for="admin-password">
-          {{ t("admin.signIn.passwordLabel") }}
-        </label>
-        <input
-          id="admin-password"
-          ref="passwordInput"
-          v-model="password"
-          class="admin-field__input focus-ring"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          :disabled="pending"
-          :aria-invalid="fieldErrors.password ? 'true' : undefined"
-          :aria-describedby="
-            fieldErrors.password ? 'admin-password-error' : undefined
-          "
-          @input="fieldErrors.password = null"
-        />
-        <p
-          v-if="fieldErrors.password"
-          id="admin-password-error"
-          class="admin-field__error"
-        >
-          {{ fieldErrors.password }}
-        </p>
-      </div>
+      <BkInput
+        v-model="password"
+        for="admin-password"
+        :label="t('admin.signIn.passwordLabel')"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        :disable="pending"
+        :error="fieldErrors.password !== null"
+        :error-message="fieldErrors.password ?? undefined"
+        @update:model-value="fieldErrors.password = null"
+      />
 
-      <button
+      <BkButton
         type="submit"
         class="admin-signin__submit focus-ring"
-        :disabled="pending"
+        :label="
+          pending ? t('admin.signIn.submitting') : t('admin.signIn.submit')
+        "
+        :loading="pending"
+        :disable="pending"
         :aria-busy="pending ? 'true' : undefined"
-      >
-        {{ pending ? t("admin.signIn.submitting") : t("admin.signIn.submit") }}
-      </button>
+      />
 
       <!--
         Single polite live region for the form-level outcome. It persists in
@@ -107,7 +79,7 @@
       >
         {{ formMessage }}
       </p>
-    </form>
+    </BkForm>
   </div>
 </template>
 
@@ -116,6 +88,7 @@ import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import { BkButton, BkForm, BkInput } from "@/components/bk";
 import {
   ADMIN_DASHBOARD_NAME,
   adminRouteTarget,
@@ -146,8 +119,6 @@ const password = ref("");
 const pending = ref(false);
 const formMessage = ref("");
 const messageKind = ref<"error" | "success" | null>(null);
-const emailInput = ref<HTMLInputElement | null>(null);
-const passwordInput = ref<HTMLInputElement | null>(null);
 
 const fieldErrors = reactive<{ email: string | null; password: string | null }>(
   {
@@ -216,6 +187,17 @@ async function goToDestination(): Promise<void> {
   document.getElementById("admin-main")?.focus();
 }
 
+/**
+ * Focus the native control by its stable `for` id.
+ *
+ * WHY not a component ref: QInput/BkInput own the native input and the wrapper
+ * exposes no focus method. The `for` id is already the label association and
+ * therefore the one identifier that must stay stable.
+ */
+function focusField(id: "admin-email" | "admin-password"): void {
+  document.getElementById(id)?.focus();
+}
+
 async function onSubmit(): Promise<void> {
   formMessage.value = "";
   messageKind.value = null;
@@ -228,7 +210,7 @@ async function onSubmit(): Promise<void> {
   if (fieldErrors.email || fieldErrors.password) {
     // Move the keyboard to the first problem instead of leaving the user to
     // rediscover it by tabbing from the button (DESIGN_SYSTEM.md §6).
-    (fieldErrors.email ? emailInput : passwordInput).value?.focus();
+    focusField(fieldErrors.email ? "admin-email" : "admin-password");
     return;
   }
 
@@ -247,7 +229,7 @@ async function onSubmit(): Promise<void> {
   formMessage.value = failureMessage(signInResult.reason);
   // Secrets do not linger after a failed attempt on a shared machine.
   password.value = "";
-  passwordInput.value?.focus();
+  focusField("admin-password");
 }
 </script>
 
@@ -280,70 +262,13 @@ async function onSubmit(): Promise<void> {
   gap: 1.25rem;
 }
 
-.admin-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.admin-field__label {
-  font-weight: 600;
-  font-size: 0.9375rem;
-}
-
-/* Form tokens (DESIGN_SYSTEM.md §5): every control has a light AND dark
-   value via the token pair — no partial dark mode. */
-.admin-field__input {
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--color-form-border);
-  border-radius: 0.375rem;
-  background: var(--color-form-bg);
-  color: var(--color-text);
-  font: inherit;
-}
-
-.admin-field__input:disabled {
-  color: var(--color-disabled-text);
-  background: var(--color-disabled-bg);
-}
-
 /*
- * Field errors: text + a bold danger-colored sentence — the message itself
- * carries the state (never color alone). --color-danger is the documented
- * token (DESIGN_SYSTEM.md §5).
+ * The submit is a BkButton now, so the brand surface (scarlet, AA contrast,
+ * no caps) comes from the seam instead of local rules. Only placement stays
+ * here; Quasar keeps the control's target size.
  */
-.admin-field__error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .admin-signin__submit {
   align-self: flex-start;
-  padding: 0.625rem 1.5rem;
-  border: none;
-  border-radius: 0.375rem;
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/*
- * Primary action = brand scarlet surface with white text (6.17:1 AA,
- * DESIGN_SYSTEM.md §1). Restrained: it is the only filled accent on the
- * page. Pending keeps the surface but dims the label — the button text
- * changing to "Signing in…" is the real state signal.
- */
-.admin-signin__submit:hover {
-  filter: brightness(0.92);
-}
-
-.admin-signin__submit:disabled {
-  cursor: wait;
-  opacity: 0.75;
 }
 
 .admin-signin__status {

@@ -98,16 +98,14 @@
 
       <template #project-extra>
         <div class="admin-project-edit__cover">
-          <label class="admin-project-edit__label" for="project-cover">
-            {{ t("admin.projects.fields.cover") }}
-          </label>
-          <input
-            id="project-cover"
-            class="admin-project-edit__file"
-            type="file"
+          <BkFile
+            :model-value="coverFile"
+            for="project-cover"
+            :label="t('admin.projects.fields.cover')"
             accept="image/png,image/jpeg,image/webp"
             data-testid="project-cover"
-            @change="onCoverChange"
+            @update:model-value="onCoverChange"
+            @rejected="onCoverRejected"
           />
           <p class="admin-project-edit__hint">
             {{ t("admin.projects.fields.coverHint") }}
@@ -324,6 +322,7 @@ import {
   BkButton,
   BkCheckbox,
   BkConfirmDialog,
+  BkFile,
   BkInput,
   BkSelect,
   BkTab,
@@ -400,6 +399,10 @@ const errors = ref<ProjectFormErrors>(
 const existing = ref<AdminProject | null>(null);
 const activeLocale = ref<Locale>(currentLocale.value);
 const coverFile = ref<File | null>(null);
+// A rejected pick never reaches `coverFile` (QFile enforces `accept` before
+// emitting), so the form remembers it to keep the save from silently dropping
+// the file the user just chose.
+const coverRejected = ref(false);
 const deleteOpen = ref(false);
 
 /**
@@ -514,6 +517,7 @@ async function load(): Promise<void> {
 
   if (isNew.value) {
     values.value = emptyProjectForm();
+    coverRejected.value = false;
     loading.value = false;
     return;
   }
@@ -527,12 +531,28 @@ async function load(): Promise<void> {
 
   existing.value = result.project;
   values.value = toFormValues(result.project);
+  coverRejected.value = false;
   loading.value = false;
 }
 
-function onCoverChange(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  coverFile.value = input.files?.[0] ?? null;
+function onCoverChange(value: File | FileList | File[] | null): void {
+  // QFile's single-file mode emits the `File` itself (not a DOM change event).
+  // The union is the wrapper's public model type, so the page narrows here
+  // rather than casting; a FileList/array only occurs in multiple mode, which
+  // this form never enables. The upload module still receives a real File.
+  coverFile.value = value instanceof File ? value : null;
+  coverRejected.value = false;
+}
+
+/**
+ * WHY the rejected event is mapped here: QFile validates `accept` before it
+ * emits a model value, so an unsupported pick would otherwise vanish without
+ * feedback. The message is the same one the upload seam uses for a non-image,
+ * which keeps the user-facing contract identical to the pre-QFile input.
+ */
+function onCoverRejected(): void {
+  coverRejected.value = true;
+  setStatusMessage(t("admin.projects.errors.notAnImage"), "error");
 }
 
 /**
@@ -586,6 +606,13 @@ function focusFirstError(): void {
  * step failed.
  */
 async function submit(kind: "save" | "publish"): Promise<void> {
+  // A rejected pick is an error the user must resolve; saving around it would
+  // persist the project without the cover they just chose.
+  if (coverRejected.value) {
+    setStatusMessage(t("admin.projects.errors.notAnImage"), "error");
+    return;
+  }
+
   setStatusMessage("", "success");
   statusKind.value = null;
 
@@ -820,16 +847,6 @@ onMounted(load);
   margin: 0.25rem 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
-}
-
-.admin-project-edit__label {
-  display: block;
-  margin-bottom: 0.375rem;
-  font-weight: 600;
-}
-
-.admin-project-edit__file {
-  font: inherit;
 }
 
 .admin-project-edit__section-title {

@@ -184,16 +184,14 @@
         </div>
 
         <div class="admin-documents__file">
-          <label class="admin-documents__label" for="document-file">
-            {{ t("admin.documents.fields.file") }}
-          </label>
-          <input
-            id="document-file"
-            class="admin-documents__file-input"
-            type="file"
+          <BkFile
+            :model-value="selectedFile"
+            for="document-file"
+            :label="t('admin.documents.fields.file')"
             accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             data-testid="document-file"
-            @change="onFileChange"
+            @update:model-value="onFileChange"
+            @rejected="onFileRejected"
           />
           <p class="admin-documents__hint">{{
             t("admin.documents.fields.fileHint")
@@ -339,6 +337,7 @@ import {
   BkBanner,
   BkButton,
   BkConfirmDialog,
+  BkFile,
   BkInput,
   BkSelect
 } from "@/components/bk";
@@ -410,6 +409,9 @@ const errors = ref<DocumentFormErrors>(
 );
 const activeLocale = ref<Locale>(currentLocale.value);
 const selectedFile = ref<File | null>(null);
+// QFile enforces `accept` before emitting a model value, so a rejected pick
+// must be remembered or the save would silently go ahead without a file.
+const fileRejected = ref(false);
 const sortOrderText = ref("");
 const deleteOpen = ref(false);
 const documentToDelete = ref<AdminDocument | null>(null);
@@ -573,6 +575,7 @@ function startNew(): void {
   existing.value = null;
   activeLocale.value = currentLocale.value;
   selectedFile.value = null;
+  fileRejected.value = false;
   sortOrderText.value = "";
   errors.value = validateDocumentForm(editing.value, {
     mode: "draft",
@@ -586,6 +589,7 @@ function startEdit(document: AdminDocument): void {
   existing.value = document;
   activeLocale.value = currentLocale.value;
   selectedFile.value = null;
+  fileRejected.value = false;
   sortOrderText.value = String(document.sortOrder);
   errors.value = validateDocumentForm(editing.value, { mode: "draft" });
   setStatusMessage("", "success");
@@ -595,12 +599,17 @@ function cancelEdit(): void {
   editing.value = null;
   existing.value = null;
   selectedFile.value = null;
+  fileRejected.value = false;
   sortOrderText.value = "";
 }
 
-function onFileChange(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  selectedFile.value = input.files?.[0] ?? null;
+function onFileChange(value: File | FileList | File[] | null): void {
+  // QFile's single-file mode emits the `File` itself (not a DOM change event).
+  // The union is the wrapper's public model type, so the page narrows here
+  // rather than casting; a FileList/array only occurs in multiple mode, which
+  // this form never enables. The upload module still receives a real File.
+  selectedFile.value = value instanceof File ? value : null;
+  fileRejected.value = false;
   if (editing.value && selectedFile.value) {
     editing.value = {
       ...editing.value,
@@ -609,6 +618,16 @@ function onFileChange(event: Event): void {
       sizeBytes: selectedFile.value.size
     };
   }
+}
+
+/**
+ * WHY the rejected event is mapped here: QFile validates `accept` before it
+ * emits a model value, so an unsupported pick would otherwise vanish without
+ * feedback. The message matches the upload seam's unsupported-type mapping.
+ */
+function onFileRejected(): void {
+  fileRejected.value = true;
+  setStatusMessage(t("admin.documents.errors.unsupportedFile"), "error");
 }
 
 function focusField(testId: string): void {
@@ -653,6 +672,13 @@ function messageForFailure(
 
 async function save(): Promise<void> {
   if (!editing.value || client.value === null) return;
+
+  // A rejected pick is an error the user must resolve; saving around it would
+  // persist the document without the file they just chose.
+  if (fileRejected.value) {
+    setStatusMessage(t("admin.documents.errors.unsupportedFile"), "error");
+    return;
+  }
 
   const isNew = editing.value.id === null;
   const parsedSort =
@@ -903,16 +929,6 @@ onMounted(load);
   margin: 0.25rem 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
-}
-
-.admin-documents__label {
-  display: block;
-  margin-bottom: 0.375rem;
-  font-weight: 600;
-}
-
-.admin-documents__file-input {
-  font: inherit;
 }
 
 .admin-documents__field-error {

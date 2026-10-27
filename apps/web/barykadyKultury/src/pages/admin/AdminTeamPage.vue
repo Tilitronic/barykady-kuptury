@@ -139,16 +139,14 @@
         />
 
         <div class="admin-team__portrait">
-          <label class="admin-team__label" for="team-portrait">
-            {{ t("admin.team.fields.portrait") }}
-          </label>
-          <input
-            id="team-portrait"
-            class="admin-team__file"
-            type="file"
+          <BkFile
+            :model-value="portraitFile"
+            for="team-portrait"
+            :label="t('admin.team.fields.portrait')"
             accept="image/png,image/jpeg,image/webp"
             data-testid="team-portrait"
-            @change="onPortraitChange"
+            @update:model-value="onPortraitChange"
+            @rejected="onPortraitRejected"
           />
           <p class="admin-team__hint">{{
             t("admin.team.fields.portraitHint")
@@ -273,7 +271,13 @@ import { useI18n } from "vue-i18n";
 
 import AdminLocaleTabs from "@/components/admin/AdminLocaleTabs.vue";
 import TranslationStatus from "@/components/admin/TranslationStatus.vue";
-import { BkBanner, BkButton, BkConfirmDialog, BkInput } from "@/components/bk";
+import {
+  BkBanner,
+  BkButton,
+  BkConfirmDialog,
+  BkFile,
+  BkInput
+} from "@/components/bk";
 import {
   deleteTeamMember,
   fetchAdminTeamMembers,
@@ -340,6 +344,9 @@ const errors = ref<TeamMemberFormErrors>(
 );
 const activeLocale = ref<Locale>(currentLocale.value);
 const portraitFile = ref<File | null>(null);
+// QFile enforces `accept` before emitting a model value, so a rejected pick
+// must be remembered or the save would silently go ahead without a portrait.
+const portraitRejected = ref(false);
 const portraitName = ref("");
 const portraitToRemove = ref<string | null>(null);
 const deleteOpen = ref(false);
@@ -471,6 +478,7 @@ function startNew(): void {
   portraitFile.value = null;
   portraitName.value = "";
   portraitToRemove.value = null;
+  portraitRejected.value = false;
   setStatusMessage("", "success");
 }
 
@@ -481,6 +489,7 @@ function startEdit(member: AdminTeamMember): void {
   portraitFile.value = null;
   portraitName.value = "";
   portraitToRemove.value = null;
+  portraitRejected.value = false;
   setStatusMessage("", "success");
 }
 
@@ -489,13 +498,28 @@ function cancelEdit(): void {
   portraitFile.value = null;
   portraitName.value = "";
   portraitToRemove.value = null;
+  portraitRejected.value = false;
 }
 
-function onPortraitChange(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0] ?? null;
+function onPortraitChange(value: File | FileList | File[] | null): void {
+  // QFile's single-file mode emits the `File` itself (not a DOM change event).
+  // The union is the wrapper's public model type, so the page narrows here
+  // rather than casting; a FileList/array only occurs in multiple mode, which
+  // this form never enables. The upload module still receives a real File.
+  const file = value instanceof File ? value : null;
   portraitFile.value = file;
   portraitName.value = file?.name ?? "";
+  portraitRejected.value = false;
+}
+
+/**
+ * WHY the rejected event is mapped here: QFile validates `accept` before it
+ * emits a model value, so an unsupported pick would otherwise vanish without
+ * feedback. The message is the same one the upload seam uses for a non-image.
+ */
+function onPortraitRejected(): void {
+  portraitRejected.value = true;
+  setStatusMessage(t("admin.team.errors.notAnImage"), "error");
 }
 
 function removePortrait(): void {
@@ -504,10 +528,18 @@ function removePortrait(): void {
   editing.value = { ...editing.value, portraitPath: null };
   portraitFile.value = null;
   portraitName.value = "";
+  portraitRejected.value = false;
 }
 
 async function save(): Promise<void> {
   if (!editing.value || client.value === null) return;
+
+  // A rejected pick is an error the user must resolve; saving around it would
+  // persist the member without the portrait they just chose.
+  if (portraitRejected.value) {
+    setStatusMessage(t("admin.team.errors.notAnImage"), "error");
+    return;
+  }
 
   errors.value = validateTeamMemberForm(editing.value);
   if (hasTeamMemberFormErrors(errors.value)) {
@@ -770,16 +802,6 @@ onMounted(load);
   margin: 0.25rem 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
-}
-
-.admin-team__label {
-  display: block;
-  margin-bottom: 0.375rem;
-  font-weight: 600;
-}
-
-.admin-team__file {
-  font: inherit;
 }
 
 .admin-team__panel {

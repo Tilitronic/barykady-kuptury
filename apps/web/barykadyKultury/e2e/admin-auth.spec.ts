@@ -84,9 +84,9 @@ test.describe("admin auth", () => {
     await expect(email).toHaveAttribute("aria-invalid", "true");
     await expect(email).toHaveAttribute(
       "aria-describedby",
-      /admin-email-error/
+      /admin-email_error/
     );
-    await expect(page.locator("#admin-email-error")).toHaveText(
+    await expect(page.locator("#admin-email_error")).toHaveText(
       "Enter your email address."
     );
   });

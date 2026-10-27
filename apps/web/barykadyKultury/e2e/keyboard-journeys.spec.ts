@@ -279,8 +279,8 @@ test.describe("T-033 a11y keyboard — form errors associated and announced", ()
     expect(
       describedBy,
       "email error is not associated with the field"
-    ).toContain("admin-email-error");
-    await expect(page.locator("#admin-email-error")).toContainText(
+    ).toContain("admin-email_error");
+    await expect(page.locator("#admin-email_error")).toContainText(
       "Enter your email address."
     );
     const invalid = await email.getAttribute("aria-invalid");

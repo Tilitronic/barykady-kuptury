@@ -1,3 +1,4 @@
+import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -111,12 +112,13 @@ describe("client-side validation feedback", () => {
     const wrapper = await mountSignIn();
 
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
 
     const email = wrapper.get("#admin-email");
     expect(email.attributes("aria-invalid")).toBe("true");
     const describedBy = email.attributes("aria-describedby") ?? "";
-    expect(describedBy).toContain("admin-email-error");
-    expect(wrapper.get("#admin-email-error").text()).toBe(
+    expect(describedBy).toContain("admin-email_error");
+    expect(wrapper.get("#admin-email_error").text()).toBe(
       "Enter your email address."
     );
   });
@@ -127,8 +129,9 @@ describe("client-side validation feedback", () => {
     await wrapper.get("#admin-email").setValue("not-an-email");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
 
-    expect(wrapper.get("#admin-email-error").text()).toBe(
+    expect(wrapper.get("#admin-email_error").text()).toBe(
       "Enter a valid email address."
     );
   });
@@ -137,12 +140,13 @@ describe("client-side validation feedback", () => {
     const wrapper = await mountSignIn();
 
     await wrapper.get("form").trigger("submit");
-    expect(wrapper.find("#admin-email-error").exists()).toBe(true);
+    await flushPromises();
+    expect(wrapper.find("#admin-email_error").exists()).toBe(true);
 
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find("#admin-email-error").exists()).toBe(false);
+    expect(wrapper.find("#admin-email_error").exists()).toBe(false);
     expect(wrapper.get("#admin-email").attributes("aria-invalid")).toBe(
       undefined as never
     );
@@ -170,7 +174,9 @@ describe("submission lifecycle", () => {
 
     const submitPromise = wrapper.get("form").trigger("submit");
 
-    await wrapper.vm.$nextTick();
+    // QForm resolves its validation promises before emitting submit, so the
+    // pending state appears one microtask queue later than a native form's.
+    await flushPromises();
     const button = wrapper.get("button[type='submit']");
     expect(button.attributes("disabled")).toBeDefined();
     expect(button.attributes("aria-busy")).toBe("true");
@@ -203,6 +209,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("wrong");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await wrapper.vm.$nextTick();
 
     const status = wrapper.get('[role="status"]');
@@ -217,6 +224,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await wrapper.vm.$nextTick();
 
     expect(wrapper.get('[role="status"]').text()).toBe(
@@ -233,6 +241,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await waitForNavigation(wrapper);
 
     // The stored target is an admin path; the guard is not installed in this
@@ -251,6 +260,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await waitForNavigation(wrapper);
 
     expect(wrapper.vm.$router.currentRoute.value.fullPath).toBe(
@@ -267,6 +277,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await waitForNavigation(wrapper);
 
     expect(wrapper.vm.$router.currentRoute.value.path).toBe("/en/admin");
@@ -281,6 +292,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await waitForNavigation(wrapper);
 
     expect(wrapper.vm.$router.currentRoute.value.path).toBe("/en/admin");
@@ -295,6 +307,7 @@ describe("submission lifecycle", () => {
     await wrapper.get("#admin-email").setValue("admin@demo.local");
     await wrapper.get("#admin-password").setValue("hunter2");
     await wrapper.get("form").trigger("submit");
+    await flushPromises();
     await waitForNavigation(wrapper);
 
     expect(wrapper.vm.$router.currentRoute.value.path).toBe("/en/admin");
