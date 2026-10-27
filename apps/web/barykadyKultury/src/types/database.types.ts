@@ -412,7 +412,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
           updated_by_email: string | null;
-          value: Json;
+          value: NonNullable<Json>;
           visible: boolean;
         };
         ComputedFields: never;
@@ -421,7 +421,7 @@ export type Database = {
           updated_at?: string;
           updated_by?: string | null;
           updated_by_email?: string | null;
-          value: Json;
+          value: NonNullable<Json>;
           visible?: boolean;
         };
         Update: {
@@ -429,10 +429,49 @@ export type Database = {
           updated_at?: string;
           updated_by?: string | null;
           updated_by_email?: string | null;
-          value?: Json;
+          value?: NonNullable<Json>;
           visible?: boolean;
         };
         Relationships: [];
+      };
+      project_attachments: {
+        Row: {
+          created_at: string;
+          id: string;
+          label: string;
+          project_id: string;
+          sort_order: number;
+          updated_at: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          label: string;
+          project_id: string;
+          sort_order?: number;
+          updated_at?: string;
+          url: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          label?: string;
+          project_id?: string;
+          sort_order?: number;
+          updated_at?: string;
+          url?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_attachments_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          }
+        ];
       };
       project_translations: {
         Row: {
@@ -909,6 +948,10 @@ export type Database = {
         Args: { p_status: Database["public"]["Enums"]["content_status"] };
         Returns: boolean;
       };
+      is_valid_email_v1: { Args: { p_value: string }; Returns: boolean };
+      is_valid_nip_v1: { Args: { p_value: string }; Returns: boolean };
+      is_valid_public_url_v1: { Args: { p_value: string }; Returns: boolean };
+      is_valid_regon_v1: { Args: { p_value: string }; Returns: boolean };
       persist_reader_import_v1: {
         Args: {
           p_allow_original_download: boolean;
@@ -959,22 +1002,6 @@ export type Database = {
         Args: { p_ids: string[] };
         Returns: undefined;
       };
-      is_valid_email_v1: {
-        Args: { p_value: string };
-        Returns: boolean;
-      };
-      is_valid_nip_v1: {
-        Args: { p_value: string };
-        Returns: boolean;
-      };
-      is_valid_public_url_v1: {
-        Args: { p_value: string };
-        Returns: boolean;
-      };
-      is_valid_regon_v1: {
-        Args: { p_value: string };
-        Returns: boolean;
-      };
       save_document_v1: {
         Args: {
           p_document_type: string;
@@ -991,14 +1018,6 @@ export type Database = {
           p_translations: Json;
         };
         Returns: string;
-      };
-      validate_organization_setting_v1: {
-        Args: { p_key: string; p_value: Json };
-        Returns: undefined;
-      };
-      save_settings_v1: {
-        Args: { p_changes: Json };
-        Returns: undefined;
       };
       save_project_v1: {
         Args: {
@@ -1029,6 +1048,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_settings_v1: { Args: { p_changes: Json }; Returns: undefined };
       save_site_page_v1: {
         Args: {
           p_id: string;
@@ -1066,6 +1086,10 @@ export type Database = {
           slug: string;
           title: string;
         }[];
+      };
+      set_project_attachments_v1: {
+        Args: { p_attachments: Json; p_project_id: string };
+        Returns: undefined;
       };
       set_project_featured_v1: {
         Args: { p_featured: boolean; p_id: string };
@@ -1109,6 +1133,10 @@ export type Database = {
           p_published_at?: string;
           p_status: Database["public"]["Enums"]["content_status"];
         };
+        Returns: undefined;
+      };
+      validate_organization_setting_v1: {
+        Args: { p_key: string; p_value: Json };
         Returns: undefined;
       };
       validate_reader_ast_v1: {
