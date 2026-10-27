@@ -33,8 +33,17 @@ export { default as BkConfirmDialog } from "./BkConfirmDialog.vue";
  * root in the default slot.
  */
 export { default as BkDialog } from "./BkDialog.vue";
+/**
+ * Drawer; owns the 1279 px band, the bordered surface and the required
+ * accessible name for the exposed `<aside>` landmark (D-50).
+ */
+export { default as BkDrawer } from "./BkDrawer.vue";
 /** Disclosure primitive for TOC-style groups (D-34). */
 export { default as BkExpansionItem } from "./BkExpansionItem.vue";
+/** Footer landmark wrapper; QFooter renders the contentinfo `<footer>` (D-50). */
+export { default as BkFooter } from "./BkFooter.vue";
+/** Header landmark wrapper; QHeader renders the banner `<header>` (D-50). */
+export { default as BkHeader } from "./BkHeader.vue";
 /** File picker (QFile, not QUploader) with the brand outlined field treatment. */
 export { default as BkFile } from "./BkFile.vue";
 /** Form wrapper that keeps Quasar's submit/validation semantics. */
@@ -45,10 +54,16 @@ export { default as BkInput } from "./BkInput.vue";
 export { default as BkItem } from "./BkItem.vue";
 /** Content/icon section inside a BkItem. */
 export { default as BkItemSection } from "./BkItemSection.vue";
+/** Layout root; owns the fixed-header view string so pages share one shell contract. */
+export { default as BkLayout } from "./BkLayout.vue";
 /** List container; callers pass tag="ul" where real list semantics are required. */
 export { default as BkList } from "./BkList.vue";
 /** Single-choice group; owns radio/dense/primary and passes the #label slot through. */
 export { default as BkOptionGroup } from "./BkOptionGroup.vue";
+/** Page landmark; QPage renders the single `<main>` and the dvh min-height default. */
+export { default as BkPage } from "./BkPage.vue";
+/** Page container; owns Quasar's header/footer/drawer offset padding. */
+export { default as BkPageContainer } from "./BkPageContainer.vue";
 /** Select field with the brand outlined treatment. */
 export { default as BkSelect } from "./BkSelect.vue";
 /** Loading placeholder whose size must match the content it replaces. */

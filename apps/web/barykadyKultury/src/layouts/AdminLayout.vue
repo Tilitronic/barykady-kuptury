@@ -11,12 +11,12 @@
 
     Landmark order mirrors PublicLayout (DESIGN_SYSTEM.md §6):
       1. skip link (first focusable element),
-      2. <header role="banner"> with brand + admin nav + controls,
-      3. <main id="admin-main" tabindex="-1> — the skip target,
+      2. BkHeader `<header>` (banner) with brand + admin nav + controls,
+      3. BkPageContainer > BkPage `<main id="admin-main">` — the skip target,
     The admin nav links ONLY destinations that exist today (the dashboard);
     feature entries arrive with their own tickets (T-027…T-031).
   -->
-  <div class="admin-layout">
+  <BkLayout class="admin-layout" view="hhh lpr fff">
     <a
       href="#admin-main"
       class="admin-layout__skip-link focus-ring"
@@ -24,7 +24,7 @@
       >{{ t("common.skipToContent") }}</a
     >
 
-    <header class="admin-header" role="banner">
+    <BkHeader class="admin-header">
       <div class="admin-header__brand">
         <!--
           The mark links back to the public home. It is not decorative: the
@@ -196,12 +196,14 @@
           @click="onSignOut"
         />
       </div>
-    </header>
+    </BkHeader>
 
-    <main id="admin-main" class="admin-layout__main" tabindex="-1">
-      <RouterView />
-    </main>
-  </div>
+    <BkPageContainer>
+      <BkPage id="admin-main" class="admin-layout__main" tabindex="-1">
+        <RouterView />
+      </BkPage>
+    </BkPageContainer>
+  </BkLayout>
 </template>
 
 <script setup lang="ts">
@@ -209,7 +211,13 @@ import { computed, ref } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
-import { BkButton } from "@/components/bk";
+import {
+  BkButton,
+  BkHeader,
+  BkLayout,
+  BkPage,
+  BkPageContainer
+} from "@/components/bk";
 import BrandLogo from "@/components/brand/BrandLogo.vue";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 import ThemeToggle from "@/components/ThemeToggle.vue";
@@ -318,18 +326,13 @@ async function onSignOut(event: MouseEvent): Promise<void> {
 </script>
 
 <style scoped>
-.admin-layout {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-
 /* ── Skip link (same contract as PublicLayout) ─────────────────────────── */
 
 .admin-layout__skip-link {
   position: absolute;
   left: -9999px;
-  z-index: 200;
+  /* Above Quasar's fixed/in-flow header band ($z-marginals = 2000). */
+  z-index: 3000;
   padding: 0.625rem 1rem;
   background: var(--color-surface-raised);
   color: var(--color-text);
@@ -346,6 +349,11 @@ async function onSignOut(event: MouseEvent): Promise<void> {
 
 /* ── Header bar ─────────────────────────────────────────────────────────── */
 
+/*
+  BkHeader/QHeader owns the `<header>` landmark and Quasar's in-flow header
+  positioning (`view="hhh …"`). This class only describes the inner bar, so
+  the admin shell keeps its non-sticky behaviour without a second landmark.
+*/
 .admin-header {
   display: flex;
   flex-wrap: wrap;
@@ -461,10 +469,21 @@ async function onSignOut(event: MouseEvent): Promise<void> {
   cursor: wait;
 }
 
+/*
+ * T-049 Phase 5 shell gate: Quasar marks inactive QTab roots with opacity
+ * .85. The project editor renders its muted per-locale completeness label
+ * inside each tab; at .85 the measured --color-text-muted contrast (4.59:1
+ * on the page canvas) drops to ~3.45:1 — below AA. The active tab is
+ * already signalled by the scarlet underline and aria-selected, so dimming
+ * is redundant: keep inactive tabs opaque and their secondary text legible.
+ */
+:deep(.q-tab--inactive) {
+  opacity: 1;
+}
+
 /* ── Main content ───────────────────────────────────────────────────────── */
 
 .admin-layout__main {
-  flex: 1;
   outline: none;
   width: 100%;
   max-width: 60rem;

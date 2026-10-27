@@ -195,8 +195,13 @@ test.describe("shell — 320 px regression", () => {
         page.getByRole("switch", { name }),
         `${locale}: theme switch not visible`
       ).toBeVisible();
-      // Close before next iteration
-      await page.getByTestId("menu-trigger").click();
+      // QDrawer is a modal surface over the bar, so the trigger is behind
+      // it; Escape is the tested close path (focus returns to the trigger).
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("menu-trigger")).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      );
     }
   });
 });
@@ -235,8 +240,13 @@ test.describe("shell — nav/controls overlap regression", () => {
         page.getByTestId("main-nav").locator("a[href*='/events']")
       ).toBeVisible();
 
-      // Close before the next locale.
-      await page.getByTestId("menu-trigger").click();
+      // QDrawer covers the bar; close with the keyboard path and verify
+      // the state before moving to the next locale.
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("menu-trigger")).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      );
     }
   });
 

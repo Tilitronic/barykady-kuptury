@@ -226,6 +226,50 @@ test.describe("T-032 critical keyboard-only journeys", () => {
     });
   });
 
+  test.describe("mobile drawer at 360x640 — focus return and scroll lock", () => {
+    test.use({ viewport: MOBILE_VIEWPORT });
+
+    test("the drawer locks the page, and Escape closes it, restores the trigger and releases the lock", async ({
+      page
+    }) => {
+      await mockSupabaseRest(page);
+      await page.goto("/en");
+
+      const trigger = page.getByTestId("menu-trigger");
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByTestId("main-nav")).toBeVisible();
+
+      // QDrawer's overlay owns the body scroll lock (the previous bespoke
+      // panel had none). Quasar marks the locked document on <html>.
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.classList.contains(
+            "q-document--prevent-scroll"
+          )
+        ),
+        "drawer did not lock page scroll"
+      ).toBe(true);
+
+      // The tested drawer contract: Escape closes and focus returns to the
+      // trigger. QDrawer documents that it does not trap focus itself, so
+      // this is the assertion the shell owns.
+      await page.keyboard.press("Escape");
+      await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      await expect(trigger).toBeFocused();
+      await expect(page.getByTestId("main-nav")).toBeHidden();
+      expect(
+        await page.evaluate(() =>
+          document.documentElement.classList.contains(
+            "q-document--prevent-scroll"
+          )
+        ),
+        "drawer did not release page scroll"
+      ).toBe(false);
+    });
+  });
+
   test("a mocked admin session reaches the dashboard helper", async ({
     page
   }) => {

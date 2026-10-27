@@ -25,6 +25,12 @@ import ThemeToggle from "@/components/ThemeToggle.vue";
  * `main` landmark. T-011 grows the real navigation; this shell exists so every
  * locale page exposes the controls and satisfies the a11y landmark rules
  * (docs/DESIGN_SYSTEM.md §6).
+ *
+ * T-049 Phase 5 deliberately does NOT migrate this component to QLayout: it
+ * only serves the global 404 path (no locale segment, no header/footer/nav),
+ * and a layout-managed shell would add Quasar's offset machinery without a
+ * requirement. Keeping it minimal also keeps the fatal-error surface free of
+ * layout plugins.
  */
 const { t } = useI18n();
 </script>

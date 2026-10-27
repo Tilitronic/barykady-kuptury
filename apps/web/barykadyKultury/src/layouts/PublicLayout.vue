@@ -1,22 +1,24 @@
 <template>
   <!--
-    PublicLayout — accessible, responsive page shell (T-011).
+    PublicLayout — accessible, responsive page shell (T-011), now on the
+    Quasar layout family through the bk/ seam (T-049 Phase 5, D-50).
 
     Landmark order (DESIGN_SYSTEM.md §6):
       1. Skip-to-content link — FIRST focusable element in tab order.
-      2. <header> landmark with AppHeader.
-      3. <main id="main"> — target of the skip link; receives focus on activation.
-      4. <footer> landmark with AppFooter.
+      2. BkHeader `<header>` (banner) with AppHeader content.
+      3. BkPageContainer > BkPage `<main id="main">` — the skip target.
+      4. BkFooter `<footer>` (contentinfo) with AppFooter content.
+
+    Each landmark exists exactly once: AppHeader and AppFooter are
+    content-only roots, and BkPage is the single `<main>`.
 
     The layout is used as a Vue Router layout component: pages render via
     <RouterView /> inside the <main> landmark and must NOT wrap themselves in
     a separate shell. The outer AppShell.vue remains for the global 404 path
-    which does not carry a locale segment.
-
-    No <h1> is placed here — each page provides exactly one h1 (T-011 scope
-    note, DESIGN_SYSTEM.md §6 "one clear main landmark").
+    which does not carry a locale segment and is deliberately not migrated
+    (a QLayout there would add no requirement — see the T-049 report).
   -->
-  <div class="public-layout">
+  <BkLayout class="public-layout">
     <!--
       The @click.prevent handler (which also fires on keyboard Enter since
       pressing Enter on a focused <a> dispatches a synthetic click event)
@@ -31,20 +33,33 @@
       >{{ t("common.skipToContent") }}</a
     >
 
-    <AppHeader />
+    <BkHeader>
+      <AppHeader />
+    </BkHeader>
 
-    <main id="main" class="public-layout__main" tabindex="-1">
-      <RouterView />
-    </main>
+    <BkPageContainer>
+      <BkPage id="main" class="public-layout__main" tabindex="-1">
+        <RouterView />
+      </BkPage>
+    </BkPageContainer>
 
-    <AppFooter />
-  </div>
+    <BkFooter>
+      <AppFooter />
+    </BkFooter>
+  </BkLayout>
 </template>
 
 <script setup lang="ts">
 import { inject, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 
+import {
+  BkFooter,
+  BkHeader,
+  BkLayout,
+  BkPage,
+  BkPageContainer
+} from "@/components/bk";
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import AppFooter from "@/components/navigation/AppFooter.vue";
 import { SUPABASE_CLIENT_KEY } from "@/features/content/supabaseInjection";
@@ -57,8 +72,8 @@ import { loadOrganizationSettings } from "@/features/settings/state";
  * routes. Pages are rendered via <RouterView /> and must NOT use AppShell.
  *
  * The skip link targets `#main` with `tabindex="-1"` so the <main> element
- * is programmatically focusable when the link is activated. This satisfies
- * WCAG 2.4.1 (bypass blocks).
+ * (BkPage) is programmatically focusable when the link is activated. This
+ * satisfies WCAG 2.4.1 (bypass blocks).
  */
 const { t } = useI18n();
 
@@ -93,12 +108,16 @@ function skipToMain(): void {
 </script>
 
 <style scoped>
-/* ── Shell structure ─────────────────────────────────────────────────────── */
-
-.public-layout {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+/*
+ * The drawer lives inside AppHeader, which lives inside BkHeader. QHeader
+ * creates a stacking context at Quasar's $z-marginals (2000), and QFooter is
+ * a later sibling with the SAME z-index — so the footer would paint (and
+ * receive pointer events) above the open drawer's aside and backdrop. Raise
+ * only the header context by one; Quasar's own component z-indexes stay
+ * intact, and the skip link (3000) still sits above both.
+ */
+:deep(.q-header) {
+  z-index: 2001;
 }
 
 /* ── Skip link ───────────────────────────────────────────────────────────── */
@@ -106,7 +125,8 @@ function skipToMain(): void {
 /*
   The skip link is visually hidden until focused. This satisfies WCAG 2.4.1
   without permanently occupying header space. Positioned relative to the
-  viewport top-left; z-index above the sticky header (z-index 100).
+  viewport top-left; z-index sits above Quasar's fixed header
+  ($z-marginals = 2000) so the focused link is never painted underneath it.
 
   Contrast on --color-surface-raised (light: #FAFAFA, dark: #353333):
     light → NERO text on #FAFAFA: 14.79:1 AAA ✓
@@ -116,7 +136,7 @@ function skipToMain(): void {
 .public-layout__skip-link {
   position: absolute;
   left: -9999px;
-  z-index: 200;
+  z-index: 3000;
   padding: 0.625rem 1rem;
   background: var(--color-surface-raised);
   color: var(--color-text);
@@ -133,10 +153,15 @@ function skipToMain(): void {
 
 /* ── Main content ────────────────────────────────────────────────────────── */
 
+/*
+  BkPage is a child of BkPageContainer (not of QLayout), so centering with
+  auto margins cannot disturb Quasar's header/footer offset padding. The
+  full-bleed About/reader bands measure their percentage bleed against this
+  content box, so its max-width and padding are the shell contract.
+*/
 .public-layout__main {
-  flex: 1;
-  /* Remove default focus outline on the main element (it is only programmatically
-     focusable via the skip link, not via Tab). */
+  /* Remove default focus outline on main (only programmatically focusable
+     via the skip link, not via Tab). */
   outline: none;
   padding: 2rem 1.25rem 4rem;
   max-width: 72rem;

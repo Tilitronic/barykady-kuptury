@@ -32,41 +32,6 @@ import { test } from "./support/network-guard";
  * themes — the token table proves the plan, this proves the paint.
  */
 
-/** WCAG 2.x contrast on resolved rgb() colour strings (SC 1.4.11 math). */
-async function renderedContrast(
-  page: Page,
-  arg: {
-    fgSel: string;
-    fgProp: "borderTopColor";
-    pseudo?: string;
-    bgSel: string;
-  }
-): Promise<number> {
-  return page.evaluate(a => {
-    const lum = (color: string): number => {
-      const m = color.match(/rgba?\(([^)]+)\)/);
-      if (!m || m[1] === undefined) {
-        throw new Error(`unparseable colour: ${color}`);
-      }
-      const parts = m[1].split(",").map(v => Number.parseFloat(v.trim()));
-      const [r = 0, g = 0, b = 0] = parts;
-      const lin = (byte: number) => {
-        const x = byte / 255;
-        return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
-      };
-      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    };
-    const el = document.querySelector(a.fgSel);
-    if (!el) throw new Error(`missing element ${a.fgSel}`);
-    const fg = getComputedStyle(el, a.pseudo ?? null)[a.fgProp] as string;
-    const bgEl = document.querySelector(a.bgSel);
-    const bg = bgEl ? getComputedStyle(bgEl).backgroundColor : "";
-    const l1 = lum(fg);
-    const l2 = lum(bg);
-    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-  }, arg);
-}
-
 test.describe("T-033 a11y reflow — 320 px width", () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
@@ -306,81 +271,75 @@ test.describe("T-033 a11y reflow — 400 % text spacing", () => {
 });
 
 test.describe("T-033 a11y contrast — rendered form boundaries (both themes)", () => {
-  test("sign-in field border clears 3:1 against fill and page (light)", async ({
+  test("sign-in field border clears 3:1 against the painted page (light)", async ({
     page
   }) => {
     await mockSupabaseAuth(page, { user: ADMIN_AUTH_USER });
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/en/admin/sign-in");
-    const input = ".admin-field__input";
+    // T-049 Phase 3 moved the form onto BkInput/QInput: the stable id is the
+    // label association (`for`), and Quasar paints the outlined boundary on
+    // the control's ::before pseudo-element, not on a native input border.
+    const field = ".admin-signin__form .q-field--outlined .q-field__control";
     // Wait for the Vue-mounted form before reading computed styles — goto()
     // resolves on the HTML shell, and the field does not exist until the SPA
     // hydrates. (Same reason every passing journey awaits its heading.)
     await expect(
       page.getByRole("heading", { level: 1, name: "Administrator sign in" })
     ).toBeVisible();
-    await expect(page.locator(input).first()).toBeVisible();
-    const againstFill = await renderedContrast(page, {
-      fgSel: input,
-      fgProp: "borderTopColor",
-      bgSel: input
-    });
-    // The field sits on the transparent `main`, so compare the boundary to the
-    // effective painted canvas (body), not the element's own transparent bg.
+    await expect(page.locator("#admin-email")).toBeVisible();
+
     const border = await page.evaluate(
-      sel => getComputedStyle(document.querySelector(sel)!).borderTopColor,
-      input
+      sel =>
+        getComputedStyle(document.querySelector(sel)!, "::before")
+          .borderTopColor,
+      field
     );
+    // The outlined control has no fill of its own, so the field boundary is
+    // painted against the effective canvas behind it — which is the page.
+    const pageBackground = await effectiveBackground(page, field);
     const againstPage = await renderedContrastRatioFromStrings(
       page,
       border,
-      await effectiveBackground(page, input)
+      pageBackground
     );
-    expect(againstFill, "form border vs input fill").toBeGreaterThanOrEqual(3);
+    // Guard that the ::before actually paints (a transparent border would
+    // make the contrast maths meaningless).
+    expect(border).not.toMatch(/rgba\(0, 0, 0, 0\)/);
     expect(
       againstPage,
-      `form border vs painted page (${border} on ${await effectiveBackground(
-        page,
-        input
-      )})`
+      `form border vs painted page (${border} on ${pageBackground})`
     ).toBeGreaterThanOrEqual(3);
   });
 
-  test("sign-in field border clears 3:1 against fill and page (dark)", async ({
+  test("sign-in field border clears 3:1 against the painted page (dark)", async ({
     page
   }) => {
     await mockSupabaseAuth(page, { user: ADMIN_AUTH_USER });
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/en/admin/sign-in");
-    const input = ".admin-field__input";
+    const field = ".admin-signin__form .q-field--outlined .q-field__control";
     await expect(
       page.getByRole("heading", { level: 1, name: "Administrator sign in" })
     ).toBeVisible();
-    await expect(page.locator(input).first()).toBeVisible();
-    const againstFill = await renderedContrast(page, {
-      fgSel: input,
-      fgProp: "borderTopColor",
-      bgSel: input
-    });
+    await expect(page.locator("#admin-email")).toBeVisible();
+
     const border = await page.evaluate(
-      sel => getComputedStyle(document.querySelector(sel)!).borderTopColor,
-      input
+      sel =>
+        getComputedStyle(document.querySelector(sel)!, "::before")
+          .borderTopColor,
+      field
     );
+    const pageBackground = await effectiveBackground(page, field);
     const againstPage = await renderedContrastRatioFromStrings(
       page,
       border,
-      await effectiveBackground(page, input)
+      pageBackground
     );
-    expect(
-      againstFill,
-      "form border vs input fill (dark)"
-    ).toBeGreaterThanOrEqual(3);
+    expect(border).not.toMatch(/rgba\(0, 0, 0, 0\)/);
     expect(
       againstPage,
-      `form border vs painted page dark (${border} on ${await effectiveBackground(
-        page,
-        input
-      )})`
+      `form border vs painted page dark (${border} on ${pageBackground})`
     ).toBeGreaterThanOrEqual(3);
   });
 

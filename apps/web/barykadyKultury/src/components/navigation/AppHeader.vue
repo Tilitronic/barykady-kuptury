@@ -1,5 +1,5 @@
 <template>
-  <header class="app-header" role="banner" @keydown="handleHeaderEscape">
+  <div class="app-header" @keydown="handleHeaderEscape">
     <!--
       Brand links to the locale home through a single native navigation
       mechanism (RouterLink): plain clicks stay client-side while modified
@@ -24,20 +24,12 @@
     </RouterLink>
 
     <!--
-      Panel: wraps the nav list + controls in one DOM element that becomes
-      the mobile drawer. Desktop: a flex row (nav | controls) inline in the
-      header. Mobile: position:fixed, opened by the hamburger.
-
-      Escape is caught here (bubbles from any focused child — nav link or
-      language/theme control) so closing works from every interactive element
-      inside the drawer (DESIGN_SYSTEM.md §4).
+      Desktop/tablet inline panel. It is rendered only outside the drawer
+      band, so the document never carries two navigation landmarks. `id`
+      matches the hamburger's aria-controls in both placements; the drawer
+      branch below keeps the same id on Quasar's scrolling content element.
     -->
-    <div
-      id="app-panel"
-      class="app-header__panel"
-      :class="{ 'app-header__panel--open': isMenuOpen }"
-      @keydown="handleNavKeydown"
-    >
+    <div v-if="!isDrawerBand" id="app-panel" class="app-header__panel">
       <nav
         id="app-nav"
         data-testid="main-nav"
@@ -65,21 +57,12 @@
       <!--
         Controls cluster: the search action and the verified social channels
         lead, the theme/language settings follow. Deliberate order — actions
-        before settings. Desktop renders this inline at the right edge; the
-        mobile drawer reuses the SAME DOM (CSS swap), so the global "/" and
-        Ctrl/Cmd+K shortcuts reach search from either placement, and
-        SocialLinks never leaves a dead placeholder when no URL is
-        configured (D-05).
-
-        The theme control is a single labelled switch (accessible name ==
-        visible "Dark mode" text); the language control is a disclosure
-        button that expands on hover/focus/click into per-locale option
-        buttons, the current one marked aria-current. Every control's visible
-        text is contained in its accessible name (WCAG 2.5.3).
+        before settings. The mobile drawer reuses the same cluster markup
+        below, so the global "/" and Ctrl/Cmd+K shortcuts reach search from
+        either placement, and SocialLinks never leaves a dead placeholder
+        when no URL is configured (D-05).
       -->
       <div class="app-header__controls">
-        <!-- One SiteSearch instance at a time: in the cluster on tablet
-             and desktop, in the slim header strip on phones (below). -->
         <SiteSearch v-if="!isPhoneBand" />
         <SocialLinks :links="config.socialLinks" variant="icon" />
         <ThemeToggle />
@@ -87,15 +70,76 @@
       </div>
     </div>
 
+    <!--
+      Drawer band (< 1280 px): the full menu becomes a QDrawer. BkDrawer owns
+      the 1279 px breakpoint, the bordered aside surface and the accessible
+      name. `no-swipe-open` is deliberate: Quasar's edge opener sits above the
+      fixed header and would intercept the hamburger / phone search strip.
+
+      QDrawer does not trap focus (documented upstream). The existing tested
+      contract — Escape closes and `closeMenu` returns focus to the trigger —
+      is therefore kept in AppHeader rather than delegated to Quasar.
+    -->
+    <BkDrawer
+      v-else
+      id="app-panel"
+      v-model="isMenuOpen"
+      :label="navLabel"
+      :breakpoint="DRAWER_BREAKPOINT"
+      :width="320"
+      bordered
+      no-swipe-open
+    >
+      <div class="app-header__drawer-inner" @keydown="handleNavKeydown">
+        <nav
+          id="app-nav"
+          data-testid="main-nav"
+          class="app-header__nav"
+          :aria-label="navLabel"
+        >
+          <BkList tag="ul" class="app-header__drawer-list">
+            <li v-for="item in mainNavItems" :key="item.routeName">
+              <!--
+                WHY BkList/BkItem here: the drawer is a vertical list of
+                destinations, so Quasar's row primitive gives the same
+                48 px hit zones and hover/focus contract the desktop links
+                have. `to` keeps it a real RouterLink; aria-current marks the
+                active section exactly like the desktop nav.
+              -->
+              <BkItem
+                :to="`/${currentLocale}/${item.path}`"
+                class="app-header__nav-link app-header__nav-link--drawer focus-ring"
+                :aria-current="isActivePage(item) ? 'page' : undefined"
+              >
+                {{ t(`nav.${item.labelKey}`) }}
+              </BkItem>
+            </li>
+          </BkList>
+        </nav>
+
+        <div class="app-header__controls app-header__controls--drawer">
+          <SiteSearch v-if="!isPhoneBand" />
+          <SocialLinks :links="config.socialLinks" variant="icon" />
+          <ThemeToggle />
+          <LanguageSwitcher />
+        </div>
+      </div>
+    </BkDrawer>
+
     <!-- Phone-band action strip: search (single instance, moved out of the
          drawer) and the hamburger fallback for the full menu. ——————————————— -->
     <div class="app-header__actions">
       <SiteSearch v-if="isPhoneBand" />
 
-      <!-- Mobile hamburger — shown only on small viewports via CSS ———————— -->
-      <button
+      <!--
+        Mobile hamburger — shown only in the drawer band via CSS. It is a
+        BkButton (QBtn) so the control uses the seam's focus ring and hit
+        area; QBtn forwards aria-expanded/aria-controls untouched.
+      -->
+      <BkButton
         ref="triggerRef"
         type="button"
+        variant="flat"
         data-testid="menu-trigger"
         class="app-header__menu-btn focus-ring"
         :aria-expanded="isMenuOpen"
@@ -108,7 +152,7 @@
         <span class="sr-only">
           {{ isMenuOpen ? t("nav.closeMenu") : t("nav.openMenu") }}
         </span>
-      </button>
+      </BkButton>
     </div>
 
     <MobileBottomNav
@@ -116,7 +160,7 @@
       :menu-open="isMenuOpen"
       @open-menu="isMenuOpen = true"
     />
-  </header>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -131,6 +175,7 @@ import {
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import { BkButton, BkDrawer, BkItem, BkList } from "@/components/bk";
 import BrandLogo from "@/components/brand/BrandLogo.vue";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 import SiteSearch from "@/components/search/SiteSearch.vue";
@@ -142,8 +187,12 @@ import { DEFAULT_LOCALE, isLocale } from "@/features/i18n/locales";
 import { useOrganizationConfig } from "@/features/settings/state";
 
 /**
- * AppHeader — sticky public header: brand, locale-aware nav, search, social
- * channels, theme/language controls, and a mobile drawer.
+ * AppHeader — the public header content: brand, locale-aware nav, search,
+ * social channels, theme/language controls and the mobile menu.
+ *
+ * The landmark lives in BkHeader (QHeader's `<header>`), not here: a second
+ * `<header>` would be a second banner landmark. This component supplies the
+ * bar's inner layout only.
  *
  * ≥ 1280 px everything renders inline; below that the nav + controls collapse
  * into the hamburger drawer because the inline layout cannot fit brand + six
@@ -151,8 +200,9 @@ import { useOrganizationConfig } from "@/features/settings/state";
  * drawer keeps every accessible name intact at 320 px without CSS
  * workarounds (DESIGN_SYSTEM.md §4, §6).
  *
- * Escape closes the drawer from any focused child and returns focus to the
- * trigger. No focus trap — the spec only requires focus return.
+ * Escape closes the menu from any focused child and returns focus to the
+ * trigger. The drawer does not trap focus; that is the documented upstream
+ * QDrawer behaviour and the spec only requires focus return.
  */
 
 const { t } = useI18n();
@@ -170,8 +220,8 @@ const config = useOrganizationConfig(currentLocale);
 /** Mobile drawer open/close state — never depends on hover. */
 const isMenuOpen = ref(false);
 
-/** Reference to the toggle button so focus can be restored on close. */
-const triggerRef = ref<HTMLButtonElement | null>(null);
+/** Reference to the toggle so focus can be restored on close. */
+const triggerRef = ref<InstanceType<typeof BkButton> | null>(null);
 
 /*
  * Phone band: viewport < 600 px (documented breakpoint of this lane). In
@@ -181,27 +231,61 @@ const triggerRef = ref<HTMLButtonElement | null>(null);
  * share one accessible name). Tablet and desktop are untouched.
  */
 const PHONE_BAND_QUERY = "(max-width: 599px)";
-const isPhoneBand = ref(
-  typeof window !== "undefined" &&
+
+/*
+ * Drawer band: the app's own 1280 px breakpoint, i.e. the last pixel of the
+ * collapsed bar. BkDrawer passes the matching 1279 value to QDrawer; the two
+ * must stay in lockstep or one pixel would render both placements.
+ */
+const DRAWER_BREAKPOINT = 1279;
+const DRAWER_BAND_QUERY = `(max-width: ${DRAWER_BREAKPOINT}px)`;
+
+function initialMediaMatch(query: string): boolean {
+  return (
+    typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
-    window.matchMedia(PHONE_BAND_QUERY).matches
-);
+    window.matchMedia(query).matches
+  );
+}
+
+const isPhoneBand = ref(initialMediaMatch(PHONE_BAND_QUERY));
+const isDrawerBand = ref(initialMediaMatch(DRAWER_BAND_QUERY));
 
 function onPhoneBandChange(event: MediaQueryListEvent): void {
   isPhoneBand.value = event.matches;
 }
 
+function onDrawerBandChange(event: MediaQueryListEvent): void {
+  isDrawerBand.value = event.matches;
+}
+
 let phoneMql: MediaQueryList | null = null;
+let drawerMql: MediaQueryList | null = null;
 
 onMounted(() => {
   if (typeof window.matchMedia !== "function") return;
+
   phoneMql = window.matchMedia(PHONE_BAND_QUERY);
   isPhoneBand.value = phoneMql.matches;
   phoneMql.addEventListener("change", onPhoneBandChange);
+
+  drawerMql = window.matchMedia(DRAWER_BAND_QUERY);
+  isDrawerBand.value = drawerMql.matches;
+  drawerMql.addEventListener("change", onDrawerBandChange);
 });
 
 onBeforeUnmount(() => {
   phoneMql?.removeEventListener("change", onPhoneBandChange);
+  drawerMql?.removeEventListener("change", onDrawerBandChange);
+});
+
+/**
+ * Leaving the drawer band unmounts the drawer. Reset the open flag so a
+ * later resize back into the band cannot resurrect a stale open drawer (and
+ * a stale aria-expanded value on the hidden hamburger).
+ */
+watch(isDrawerBand, inDrawerBand => {
+  if (!inDrawerBand) isMenuOpen.value = false;
 });
 
 /** Drawer landmark name: "Main navigation" normally; "Full menu" in the
@@ -216,6 +300,18 @@ function toggleMenu(): void {
 }
 
 /**
+ * QBtn does not focus itself on pointer activation, so the component ref is
+ * unwrapped to its root `<button>` before restoring focus. (The same QBtn
+ * behaviour is why AdminLayout restores focus on the sign-out control.)
+ */
+function focusMenuTrigger(): void {
+  const element = triggerRef.value?.$el;
+  if (element instanceof HTMLElement) {
+    element.focus();
+  }
+}
+
+/**
  * Close the mobile panel and return focus to the trigger button.
  * Called by the Escape key handler and by nav link clicks on mobile.
  */
@@ -223,7 +319,7 @@ function closeMenu(): void {
   isMenuOpen.value = false;
   // Return focus to the trigger; nextTick ensures the DOM has settled.
   void nextTick(() => {
-    triggerRef.value?.focus();
+    focusMenuTrigger();
   });
 }
 
@@ -242,19 +338,13 @@ watch(
 );
 
 /**
- * Escape closes the panel and returns focus to the trigger. Caught on the
- * panel so it works from any focused child (nav link, language option,
- * theme switch) — no focus trap required by the spec.
- */
-/*
- * Escape from OUTSIDE the drawer (strip search, burger, bottom-bar More):
- * only meaningful while the drawer is open; the panel keeps its own handler
- * for focus inside the drawer (both paths call closeMenu, idempotent).
+ * Escape from OUTSIDE the drawer (strip search, burger, bottom-bar More) —
+ * and from inside it, because the event bubbles to this root. Both paths
+ * call closeMenu (idempotent); QDrawer also handles Escape itself, but the
+ * focus return is AppHeader's contract.
  */
 function handleHeaderEscape(event: KeyboardEvent): void {
   if (event.key === "Escape" && isMenuOpen.value) {
-    // The panel handler already ran for in-drawer focus; avoid double focus
-    // churn only matters for the outside-focus case bubbling here first.
     closeMenu();
   }
 }
@@ -284,17 +374,15 @@ function isActivePage(item: NavItem): boolean {
 </script>
 
 <style scoped>
-/* ── Desktop layout ──────────────────────────────────────────────────────── */
+/* ── Bar layout ──────────────────────────────────────────────────────────── */
 
 /*
-  3-column grid: brand logo | panel (nav + controls) | hamburger (hidden on
-  desktop). The panel is the single responsive container — on desktop it is
-  a flex row; on mobile it becomes the position:fixed drawer.
+   3-column grid: brand logo | panel (nav + controls) | action strip. The
+   landmark and the fixed positioning are owned by BkHeader/QHeader; this
+   root is content only (no sticky/z-index here — a second positioning
+   context would fight Quasar's header offset accounting).
 */
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -316,7 +404,7 @@ function isActivePage(item: NavItem): boolean {
   /* Clear-space token from DESIGN_SYSTEM.md §1 is applied inside BrandLogo */
 }
 
-/* ── Panel (desktop: inline flex row) ───────────────────────────────────── */
+/* ── Inline panel (desktop/tablet) ───────────────────────────────────────── */
 
 .app-header__panel {
   display: flex;
@@ -340,7 +428,7 @@ function isActivePage(item: NavItem): boolean {
   gap: 0;
   list-style: none;
   margin: 0;
-  /* Tight padding returns width to the logotype brand; the drawer overrides. */
+  /* Tight padding returns width to the logotype brand. */
   padding: 0 0.25rem;
 }
 
@@ -376,7 +464,7 @@ function isActivePage(item: NavItem): boolean {
   font-weight: 600;
 }
 
-/* ── Controls (language + theme) ─────────────────────────────────────────── */
+/* ── Controls (search + socials + language + theme) ─────────────────────── */
 
 .app-header__controls {
   display: flex;
@@ -389,9 +477,9 @@ function isActivePage(item: NavItem): boolean {
 /*
   Width budget: brand logotype + six nowrap destinations + controls + bar
   padding do not fit inline below 1280 px in the longest locale, so the
-  drawer breakpoint sits at 1280 px (see media query at the end of this
-  file). The drawer band only renders brand + hamburger (≈ 270 px), so the
-  md logotype shows at every viewport with no size step-down.
+  drawer breakpoint sits at 1280 px (see AppHeader's DRAWER_BREAKPOINT).
+  The drawer band only renders brand + hamburger (≈ 270 px), so the md
+  logotype shows at every viewport with no size step-down.
 */
 
 /*
@@ -421,6 +509,60 @@ function isActivePage(item: NavItem): boolean {
   }
 }
 
+/* ── Drawer content (BkDrawer / QDrawer) ─────────────────────────────────── */
+
+/*
+  QDrawer's scrolling content is the element that carries id="app-panel".
+  The inner wrapper exists so the drawer surface can stack without styling
+  Quasar's own scroll container. BEM only (the styling gate bans helpers).
+*/
+.app-header__drawer-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--color-surface-raised);
+}
+
+.app-header__drawer-list {
+  margin: 0;
+  padding: 1rem 0;
+  list-style: none;
+}
+
+/*
+  Drawer rows keep the same brand stroke as the desktop underline: the
+  active marker moves to the inline-start edge because rows stack. The
+  class name is shared with the desktop link so the brand-stroke E2E can
+  read one contract in both bands.
+*/
+.app-header__nav-link--drawer {
+  display: flex;
+  width: 100%;
+  height: auto;
+  padding: 0.875rem 1.5rem;
+  border-bottom: none;
+  border-left: var(--nav-active-stroke) solid transparent;
+  /* QItem's hover/focus helper needs a positioned row. */
+  color: var(--color-text);
+}
+
+.app-header__nav-link--drawer:hover {
+  color: var(--color-link);
+}
+
+.app-header__nav-link--drawer[aria-current="page"] {
+  border-bottom-color: transparent;
+  border-left-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.app-header__controls--drawer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* ── Action strip (search on phones + hamburger) ──────────────────────── */
 
 .app-header__actions {
@@ -433,11 +575,12 @@ function isActivePage(item: NavItem): boolean {
 /* ── Mobile hamburger ────────────────────────────────────────────────────── */
 
 .app-header__menu-btn {
-  display: none; /* hidden on desktop; shown via media query below */
+  display: none; /* hidden on desktop; shown in the drawer band below */
   align-items: center;
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
+  min-height: 2.75rem;
   margin-left: 0.5rem;
   padding: 0;
   border: 1px solid var(--color-border);
@@ -453,75 +596,22 @@ function isActivePage(item: NavItem): boolean {
   background: var(--color-surface-raised);
 }
 
-/* ── Drawer breakpoint (< 1280 px) ───────────────────────────────────────── */
+/* QBtn paints its own inner content box; keep the glyph centred and
+   prevent Quasar's default padding from widening the 44 px target. */
+.app-header__menu-btn :deep(.q-btn__content) {
+  flex-wrap: nowrap;
+}
+
+/* ── Drawer band (< 1280 px) ─────────────────────────────────────────────── */
 
 @media (max-width: 1279px) {
   /*
     Drawer-band bar: logo | 1fr gap | hamburger — ≈ 273 px total, inside the
     320 px minimum viewport, so the header-overflow E2E assertion
-    (scrollWidth ≤ clientWidth) holds. Nav and controls move into the
-    full-width drawer below, stacked and readable (DESIGN_SYSTEM.md §4).
+    (scrollWidth ≤ clientWidth) holds.
   */
   .app-header {
     grid-template-columns: auto 1fr auto;
-  }
-
-  /* Panel hidden by default in the drawer band */
-  .app-header__panel {
-    display: none;
-    position: fixed;
-    /* 4rem = the real bar height in this band (logotype cell + clear space,
-       taller than the 3.75rem min-height); anchoring the drawer there leaves
-       no content sliver between bar and drawer top. */
-    inset: 4rem 0 0 0;
-    z-index: 200;
-    flex-direction: column;
-    align-items: stretch;
-    overflow-y: auto;
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-lg);
-  }
-
-  /* JS-controlled open state */
-  .app-header__panel--open {
-    display: flex;
-  }
-
-  .app-header__nav {
-    flex-direction: column;
-    align-items: stretch;
-    flex: 0 0 auto;
-    padding: 1rem 0;
-  }
-
-  .app-header__nav-list {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-  }
-
-  .app-header__nav-link {
-    height: auto;
-    padding: 0.875rem 1.5rem;
-    border-bottom: none;
-    /* Same brand stroke as the desktop underline (tokens.css chain). */
-    border-left: var(--nav-active-stroke) solid transparent;
-  }
-
-  .app-header__nav-link[aria-current="page"] {
-    border-left-color: var(--color-accent);
-    border-bottom-color: transparent;
-    background: var(--color-surface);
-  }
-
-  /* Controls sit below the nav list in the drawer */
-  .app-header__controls {
-    padding: 1rem 1.5rem;
-    border-top: 1px solid var(--color-border);
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    padding-left: 1.5rem;
   }
 
   /* Show hamburger across the drawer band */

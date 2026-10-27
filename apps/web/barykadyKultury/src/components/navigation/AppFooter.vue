@@ -1,5 +1,11 @@
 <template>
-  <footer class="app-footer" role="contentinfo">
+  <!--
+    Content-only root: the contentinfo landmark is BkFooter/QFooter's
+    `<footer>`. Rendering a second `<footer role="contentinfo">` here would
+    duplicate the landmark (and the pre-migration class-based styling could
+    not move it without touching every selector).
+  -->
+  <div class="app-footer">
     <div class="app-footer__inner">
       <!-- Brand column -->
       <div class="app-footer__brand">
@@ -81,7 +87,7 @@
         >
       </template>
     </div>
-  </footer>
+  </div>
 </template>
 
 <script setup lang="ts">

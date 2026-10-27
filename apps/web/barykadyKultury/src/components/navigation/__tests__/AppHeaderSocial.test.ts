@@ -1,14 +1,25 @@
-import { nextTick } from "vue";
+import { defineComponent, nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { Quasar } from "quasar";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import BkLayout from "@/components/bk/BkLayout.vue";
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import { activeSocialLinks, organization } from "@/config/organization";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
+
+/**
+ * T-049 Phase 5: AppHeader is content inside BkHeader, so its drawer (QDrawer)
+ * needs the QLayout context the real shell provides. Mount the real seam
+ * rather than a bare component, or the drawer branch cannot render.
+ */
+const HeaderHost = defineComponent({
+  components: { BkLayout, AppHeader },
+  template: `<BkLayout><AppHeader /></BkLayout>`
+});
 
 /**
  * T-043 — social links in the header controls cluster.
@@ -26,7 +37,7 @@ async function mountHeader(locale: "en" | "pl" | "uk" = "en") {
   await router.push(`/${locale}`);
   await router.isReady();
 
-  const wrapper = mount(AppHeader, {
+  const wrapper = mount(HeaderHost, {
     // Quasar is installed app-wide; the theme control now renders through
     // BkToggle/QToggle and needs the plugin's `$q` injection.
     global: {

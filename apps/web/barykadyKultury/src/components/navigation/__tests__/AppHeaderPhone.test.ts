@@ -1,12 +1,24 @@
 import { flushPromises, mount } from "@vue/test-utils";
+import { defineComponent } from "vue";
 import { createPinia } from "pinia";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
+import BkLayout from "@/components/bk/BkLayout.vue";
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
 import { Quasar } from "quasar";
+
+/**
+ * T-049 Phase 5: AppHeader is content inside BkHeader, so its drawer (QDrawer)
+ * needs the QLayout context the real shell provides. Mount the real seam
+ * rather than a bare component, or the drawer branch cannot render.
+ */
+const HeaderHost = defineComponent({
+  components: { BkLayout, AppHeader },
+  template: `<BkLayout><AppHeader /></BkLayout>`
+});
 
 /**
  * Phone-band header (< 600 px, owner-approved lane): the header collapses to
@@ -36,7 +48,7 @@ async function mountHeader() {
   await router.push("/en");
   await router.isReady();
 
-  const wrapper = mount(AppHeader, {
+  const wrapper = mount(HeaderHost, {
     global: {
       // Quasar is installed app-wide; AppHeader renders the seam theme switch (QToggle).
       plugins: [Quasar, createPinia(), createTestI18n("en"), router],

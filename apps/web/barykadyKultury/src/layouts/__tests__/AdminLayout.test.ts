@@ -93,7 +93,10 @@ describe("landmarks and navigation", () => {
 
     const wrapper = await mountLayout();
 
-    expect(wrapper.find("header[role='banner']").exists()).toBe(true);
+    // T-049 Phase 5: BkHeader/QHeader renders a real <header>; the banner
+    // role is implicit on a top-level header element, not an attribute.
+    expect(wrapper.find("header").exists()).toBe(true);
+    expect(wrapper.find("header").classes()).toContain("q-header");
     const nav = wrapper.get("nav");
     expect(nav.attributes("aria-label")).toBe("Admin navigation");
     expect(wrapper.findAll("main")).toHaveLength(1);
