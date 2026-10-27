@@ -34,6 +34,14 @@ describe("locale route table", () => {
     );
   });
 
+  /**
+   * WHY an explicit 15 s budget: the redirect itself is synchronous and this
+   * test finishes in well under a second in isolation, but under the full
+   * 169-file parallel run the navigation can wait behind happy-dom environment
+   * setup long enough to hit Vitest's 5 s default (observed once in
+   * `scripts/ci-local.sh` Gate 5). The assertion still fails fast on a real
+   * redirect regression; only the harness's scheduling headroom changed.
+   */
   it("redirects the root to the persisted locale choice", async () => {
     localStorage.setItem("bk.locale", "pl");
     const router = createTestRouter();
@@ -41,7 +49,7 @@ describe("locale route table", () => {
     await router.push("/");
 
     expect(router.currentRoute.value.path).toBe("/pl");
-  });
+  }, 15_000);
 });
 
 /**
