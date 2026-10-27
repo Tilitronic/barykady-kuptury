@@ -62,7 +62,9 @@ Updated by the orchestrator at every state change. `done` requires an independen
 - Deployment + Google Calendar runbooks (`13e1919`, `4172bca`); security hardening in T-050.
 - Featured projects now render as a shared 5-slot carousel (featured by rank, filled with recent published), upcoming events use the same carousel and the section is absent when empty, and every event card carries an add-to-calendar link (`f320295`, `90d1529`). Horizontal-overflow regressions at 320/360/640 px were fixed at the root: slotted cards needed `position: relative` so their SR-only absolute spans scroll inside the rail.
 - Cleanups: dead `featuredProjects()` and unused `home.eventsEmpty` retired (`110079b`).
-- **Final gate:** `scripts/ci-local.sh` **8/8 PASS** at `90d1529` — 181 files / 1761 unit tests, 290 E2E, real pgTAP, production build.
+- **Final gate:** `scripts/ci-local.sh` **8/8 PASS** at `b86ef3e` — 181 files / 1761 unit tests, 290 E2E, real pgTAP, production build.
+- **Review (session-17 batch):** 6 findings, 5 fixed — SCSS tag on the new rail, Bun scope in `architecture.md`, generated-CSP guidance in the Calendar guide, calendar-key wording in T-050, retired `projects-featured` search entry (relabelled the flat-list entry in all locales). One accepted follow-up: the homepage skeleton rail duplicates the carousel's slot/gap breakpoint math (drift hotspot, not a defect).
+- **Deployment runbook fact-checked:** the documented `pnpm verify:deploy` did not exist at the root (only app-local) — a delegating root script was added; the quickstart now states why each step is required; the root-user section leads with `SUPABASE_SECRET_KEY`.
 - **Open owner decision:** PRD §6 still lists publication admin as MVP while D-54 parks it for the next release.
 
 **Release scope changes (2026-10-26):**

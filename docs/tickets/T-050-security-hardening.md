@@ -23,8 +23,8 @@ attacker capability were then implemented (D-56).
 **Verification:** pgTAP **21 files / 954 tests PASS** (65 in the audit suite
 alone, including a scoped-editor write, anon/service-role skips, redaction and
 truncation). `serverEnv` 8/8, CSP helper 27/27, `verify:deploy` 37 + 6 checks.
-Full app gate at session close: `scripts/ci-local.sh` **8/8 PASS** — 181 files /
-1761 unit tests, 290 E2E, real pgTAP, production build.
+Full app gate at session close (`b86ef3e`): `scripts/ci-local.sh` **8/8 PASS** —
+181 files / 1761 unit tests, 290 E2E, real pgTAP, production build.
 
 ---
 
