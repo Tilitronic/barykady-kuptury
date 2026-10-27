@@ -1,5 +1,14 @@
 <template>
   <li class="project-card">
+    <!--
+      Pinned marker (owner model, 2026-10-27): the projects page orders
+      featured_rank rows first, and each carries this visible badge. It is a
+      separate text node, so the link's accessible name stays the title.
+    -->
+    <p v-if="pinned" class="project-card__pinned">
+      {{ t("projects.pinned") }}
+    </p>
+
     <RouterLink :to="href" class="project-card__link focus-ring">
       <img
         v-if="project.coverUrl"
@@ -64,8 +73,14 @@ const props = withDefaults(
      * listing pages keep the default h2 outline.
      */
     headingLevel?: 2 | 3;
+    /**
+     * Pinned listing marker (owner model, 2026-10-27): the projects page
+     * surfaces featured_rank rows first and marks them visibly. The homepage
+     * keeps its own featured section and leaves this false.
+     */
+    pinned?: boolean;
   }>(),
-  { headingLevel: 2 }
+  { headingLevel: 2, pinned: false }
 );
 
 const { t } = useI18n();
@@ -94,6 +109,15 @@ function formatted(date: string): string {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
+}
+
+.project-card__pinned {
+  margin: 0;
+  color: var(--color-link);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .project-card__link {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 
+import AreaRailLayout from "@/components/layout/AreaRailLayout.vue";
 import AboutPage from "@/pages/[locale]/about.vue";
 import { createFakeSupabase } from "@/test-utils/fakeSupabase";
 import { mountWithPlugins } from "@/test-utils/mount";
@@ -235,24 +236,28 @@ describe("About side rail — edge-docked layout (Vue docs pattern)", () => {
 
   /**
    * The layout contract the rail redesign turns on: the TOC is a sibling of
-   * the content column inside a full-bleed wrapper (CSS pins it to the
-   * viewport edge), and the h1 lives INSIDE the column so the heading can
+   * the content column inside the shared AreaRailLayout (the same grid
+   * Projects uses), and the h1 lives INSIDE the column so the heading can
    * never be shifted away from the body it titles. A symmetric mirror column
    * keeps the column centered at wide viewports.
    */
   it("docks the TOC as a bleed-rail sibling of a centered column that owns the h1", async () => {
     const wrapper = await mountRail();
 
-    const bleed = wrapper.get(".about-page__bleed");
+    // One layout component owns the grid; About supplies only its slots.
+    expect(wrapper.findComponent(AreaRailLayout).exists()).toBe(true);
+
+    const bleed = wrapper.get(".area-rail__bleed");
     expect(bleed.find("nav.about-page__rail").exists()).toBe(true);
     expect(bleed.get("nav.about-page__rail").attributes("aria-label")).toBe(
       "On this page"
     );
 
     const column = bleed.get(".about-page__column");
+    expect(column.classes()).toContain("area-rail__column");
     expect(column.find("h1.about-page__title").exists()).toBe(true);
     expect(column.find("section#mission").exists()).toBe(true);
-    expect(bleed.find(".about-page__mirror").exists()).toBe(true);
+    expect(bleed.find(".area-rail__mirror").exists()).toBe(true);
 
     // The old in-flow TOC column that shifted the content is gone.
     expect(wrapper.find(".about-page__layout").exists()).toBe(false);

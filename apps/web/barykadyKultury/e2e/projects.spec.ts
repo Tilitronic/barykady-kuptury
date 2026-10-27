@@ -119,7 +119,7 @@ async function expectNoSeriousViolations(page: Page): Promise<void> {
 }
 
 test.describe("projects", () => {
-  test("lists published projects only and opens the detail from a card", async ({
+  test("lists published projects once, pinned first, and opens the detail from a card", async ({
     page
   }) => {
     await gotoWithProjects(page);
@@ -129,21 +129,24 @@ test.describe("projects", () => {
       "Projects"
     );
 
-    // T-039 (D-25): the ranked project appears under #featured AND #all
-    // (#all is defined as every published project) — two cards, one project.
+    // Owner model (2026-10-27): ONE flat list. The ranked project appears
+    // once and carries the Pinned marker; the old section headings are gone.
     const card = page.locator(".project-card");
-    await expect(card).toHaveCount(2);
+    await expect(card).toHaveCount(1);
+    await expect(card.locator(".project-card__pinned")).toHaveText("Pinned");
     await expect(
       page.getByRole("heading", { level: 2, name: "Featured" })
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { level: 2, name: "All projects" })
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(DRAFT_TITLE);
 
     await expectNoSeriousViolations(page);
 
-    await page.getByRole("link", { name: EN_TITLE }).first().click();
+    // Scope to the card: the TOC has a link with the same accessible name
+    // but targets the in-page anchor, not the detail route.
+    await page.locator(".project-card__link").first().click();
 
     await expect(page).toHaveURL(/\/en\/projects\/sample-community-workshop$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(EN_TITLE);
@@ -177,7 +180,7 @@ test.describe("projects", () => {
     await expect(fallbackCard).toBeVisible();
     await expect(fallbackCard.locator(".project-card__fallback")).toBeVisible();
 
-    await page.getByRole("link", { name: EN_ONLY_TITLE }).click();
+    await fallbackCard.locator(".project-card__link").click();
 
     await expect(page).toHaveURL(/\/en\/projects\/english-only-project$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(

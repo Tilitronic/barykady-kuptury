@@ -62,6 +62,7 @@ export function resolvePreviewProject(
     coverPath: source.coverPath,
     startDate: source.startDate,
     endDate: source.endDate,
+    publishedAt: source.publishedAt,
     updatedAt: source.updatedAt,
     coverUrl
   };

@@ -14,65 +14,56 @@
   -->
   <div class="about-page">
     <!--
-      Vue-docs rail layout: a full-bleed grid at ≥1440 px with [rail]
-      [column] [mirror]. The rail docks at the viewport edge; the mirror
-      column mirrors it on the right so the content column (and its h1)
-      stays centered at the shell's unchanged max width — the menu never
-      shifts or narrows the reading column. Between 1024 and 1439 px the
-      rail keeps the in-flow T-039 column (the gutter there cannot host a
-      docked rail without overlapping prose); below 1024 PageToc collapses
-      to its details disclosure above the content, 320 px safe.
+      The rail geometry lives in AreaRailLayout (shared with Projects), so
+      the two area pages cannot drift: full-bleed [rail][column][mirror] at
+      ≥1024 px, in-flow disclosure below, one anchor offset contract.
     -->
-    <div class="about-page__bleed">
-      <PageToc
-        class="about-page__rail"
-        :items="tocItems"
-        :ariaLabel="t('toc.onThisPage')"
-      />
+    <AreaRailLayout column-class="about-page__column">
+      <template #toc>
+        <PageToc
+          class="about-page__rail"
+          :items="tocItems"
+          :ariaLabel="t('toc.onThisPage')"
+        />
+      </template>
 
-      <div class="about-page__column">
-        <h1 class="about-page__title">{{ pageTitle }}</h1>
+      <h1 class="about-page__title">{{ pageTitle }}</h1>
 
-        <div class="about-page__content">
-          <div
-            v-if="result.kind === 'loading'"
-            class="about-page__state"
-            role="status"
-          >
-            {{ t("content.loading") }}
-          </div>
-          <div v-else-if="result.kind === 'empty'" class="about-page__state">
-            {{ t("content.empty") }}
-          </div>
-          <div
-            v-else-if="result.kind === 'unavailable'"
-            class="about-page__state"
-          >
-            {{ t("content.unavailable") }}
-          </div>
-          <!--
-            T-028: the same body component the admin preview renders. The page
-            keeps the title/TOC; the component owns the sanitized body and the
-            fallback note so preview and public can never drift.
-          -->
-          <SitePageBody
-            v-else-if="page"
-            :body="page.body ?? ''"
-            :locale="currentLocale"
-            :is-fallback="page.isFallback"
-          />
-
-          <!-- Independent sections: a team/documents failure never blanks
-             the body, and vice versa (T-039 page structure). -->
-          <TeamSection :locale="currentLocale" />
-          <DocumentsSection :locale="currentLocale" />
+      <div class="about-page__content">
+        <div
+          v-if="result.kind === 'loading'"
+          class="about-page__state"
+          role="status"
+        >
+          {{ t("content.loading") }}
         </div>
-      </div>
+        <div v-else-if="result.kind === 'empty'" class="about-page__state">
+          {{ t("content.empty") }}
+        </div>
+        <div
+          v-else-if="result.kind === 'unavailable'"
+          class="about-page__state"
+        >
+          {{ t("content.unavailable") }}
+        </div>
+        <!--
+          T-028: the same body component the admin preview renders. The page
+          keeps the title/TOC; the component owns the sanitized body and the
+          fallback note so preview and public can never drift.
+        -->
+        <SitePageBody
+          v-else-if="page"
+          :body="page.body ?? ''"
+          :locale="currentLocale"
+          :is-fallback="page.isFallback"
+        />
 
-      <!-- Symmetric spacer: keeps the content column viewport-centered
-           while the rail is docked at the left edge (≥1440 px only). -->
-      <div class="about-page__mirror" aria-hidden="true" />
-    </div>
+        <!-- Independent sections: a team/documents failure never blanks
+           the body, and vice versa (T-039 page structure). -->
+        <TeamSection :locale="currentLocale" />
+        <DocumentsSection :locale="currentLocale" />
+      </div>
+    </AreaRailLayout>
   </div>
 </template>
 
@@ -81,6 +72,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import AreaRailLayout from "@/components/layout/AreaRailLayout.vue";
 import PageToc from "@/components/navigation/PageToc.vue";
 import type { TocItem } from "@/components/navigation/PageToc.vue";
 import DocumentsSection from "@/components/documents/DocumentsSection.vue";
@@ -146,78 +138,8 @@ watchDeepLink({
   margin: 0 0 1.5rem;
 }
 
-/*
- * Vue-docs rail grid. Bands (owner screenshot pass):
- *  - < 1024 px (tablet/phone): single column; PageToc renders its details
- *    disclosure above the content — 320 px safe, unchanged T-039 fallback.
- *  - ≥ 1024 px (all desktop widths): the wrapper bleeds to the viewport and
- *    the [rail][column][mirror] grid docks the rail at the LEFT EDGE while
- *    the column stays centered at the shell's max width. The rail is never
- *    in-flow on desktop; the mirror column keeps the centering honest.
- *    The bleed overshoots the scrollbar width on classic-scrollbar
- *    platforms; app.scss clips the root horizontally while this page is
- *    mounted.
- */
-.about-page__bleed {
-  display: grid;
-  gap: 2.5rem;
-  align-items: start;
-}
-
-.about-page__mirror {
-  display: none;
-}
-
-.about-page__column,
 .about-page__content {
   min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .about-page__bleed {
-    grid-template-columns: minmax(0, 13rem) minmax(0, 72rem) minmax(0, 13rem);
-    justify-content: center;
-    column-gap: 1.5rem;
-    margin-inline: calc(50% - 50vw);
-    /* Panel edge sits 1rem off the viewport — reads as docked, leaves room
-       for the 3 px focus ring. */
-    padding-inline: 1rem;
-  }
-
-  .about-page__mirror {
-    display: block;
-  }
-
-  /*
-   * Theme-adaptive rail panel (owner screenshot fix): the About rail is a
-   * distinct component surface — surface-raised + border + shadow in BOTH
-   * themes (tokens flip with data-theme; nothing hardcoded). The link
-   * states (light tint hover, red-text active) are the shared PageToc
-   * contract and need no About-specific overrides.
-   */
-  .about-page__bleed :deep(.page-toc) {
-    padding: 1rem 0.625rem 1.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: 0.5rem;
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-sm);
-  }
-}
-
-/* Roomier rail once the viewport can afford it without squeezing prose. */
-@media (min-width: 1440px) {
-  .about-page__bleed {
-    grid-template-columns: minmax(0, 14rem) minmax(0, 72rem) minmax(0, 14rem);
-  }
-}
-
-/*
- * Sticky site header is 3.75rem tall; anchor landings (TOC clicks, deep
- * links, native #hash) must clear it — WCAG 2.4.11 focus-not-obscured.
- */
-.about-page__section,
-.about-page__content :deep(section) {
-  scroll-margin-top: 5rem;
 }
 
 .about-page__section + .about-page__section,

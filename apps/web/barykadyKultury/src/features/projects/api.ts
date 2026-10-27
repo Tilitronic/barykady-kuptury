@@ -58,6 +58,7 @@ export interface ProjectSummary {
   readonly coverPath: string | null;
   readonly startDate: string | null;
   readonly endDate: string | null;
+  readonly publishedAt: string | null;
   readonly updatedAt: string;
 }
 
@@ -120,10 +121,10 @@ export function selectProjectDetailTranslation<
 }
 
 const PROJECT_LIST_SELECT =
-  "id, slug, status, featured_rank, cover_path, start_date, end_date, updated_at, project_translations(locale, title, summary)";
+  "id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, updated_at, project_translations(locale, title, summary)";
 
 const PROJECT_DETAIL_SELECT =
-  "id, slug, status, featured_rank, cover_path, start_date, end_date, updated_at, project_translations(locale, title, summary, body)";
+  "id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, updated_at, project_translations(locale, title, summary, body)";
 
 function toSummary(
   row: ProjectRowWithTranslations | ProjectListRowWithTranslations,
@@ -143,6 +144,7 @@ function toSummary(
     coverPath: row.cover_path,
     startDate: row.start_date,
     endDate: row.end_date,
+    publishedAt: row.published_at ?? null,
     updatedAt: row.updated_at
   };
 }

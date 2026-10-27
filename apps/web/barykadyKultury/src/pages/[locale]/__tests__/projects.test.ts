@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 
+import AreaRailLayout from "@/components/layout/AreaRailLayout.vue";
 import ProjectsPage from "@/pages/[locale]/projects.vue";
 import { createFakeSupabase } from "@/test-utils/fakeSupabase";
 import { mountWithPlugins } from "@/test-utils/mount";
 
 /**
- * Spec axis: docs/tickets/T-038-canonical-slugs.md + D-24 — the listing shows
- * only published projects with a translated empty state and links each card
- * with the one canonical slug shared by every locale. The prefix follows the
- * language whose text is rendered: an English-stand-in card links under `/en`
- * because strict detail resolution 404s a locale without a translation. There
- * is no per-locale slug. Draft rows stay hidden even when the payload leaks them.
+ * Owner model (2026-10-27): the projects page is ONE flat list.
+ *
+ * Pinned projects (`featured_rank`) come first in rank order and carry a
+ * visible "Pinned" marker; every other published project follows newest-first
+ * by `start_date`, falling back to `published_at` when the start date is
+ * absent. The TOC mirrors that flat list with one project anchor per card.
+ * The old #featured/#all sections are gone; #all survives as the list anchor
+ * and #featured resolves to the first pinned card for existing deep links.
  */
 
 const CANONICAL_SLUG = "sample-community-workshop";
@@ -30,7 +33,7 @@ const PL_TRANSLATION = {
   body: "Treść (PL)"
 };
 
-function publishedRow() {
+function publishedRow(overrides: Record<string, unknown> = {}) {
   return {
     id: "00000000-0000-4000-8000-000000000201",
     slug: CANONICAL_SLUG,
@@ -39,33 +42,53 @@ function publishedRow() {
     cover_path: "fixtures/projects/sample-cover.webp",
     start_date: "2026-01-10",
     end_date: "2026-03-20",
+    published_at: "2026-01-05T12:00:00Z",
     updated_at: "2026-02-01T00:00:00Z",
-    project_translations: [EN_TRANSLATION, PL_TRANSLATION]
+    project_translations: [EN_TRANSLATION, PL_TRANSLATION],
+    ...overrides
+  };
+}
+
+function rowFor(options: {
+  id: string;
+  slug: string;
+  title: string;
+  featuredRank?: number | null;
+  startDate?: string | null;
+  publishedAt?: string | null;
+}) {
+  return {
+    ...publishedRow(),
+    id: options.id,
+    slug: options.slug,
+    featured_rank: options.featuredRank ?? null,
+    start_date: options.startDate ?? null,
+    published_at: options.publishedAt ?? null,
+    project_translations: [{ ...EN_TRANSLATION, title: options.title }]
   };
 }
 
 function draftRow() {
   return {
+    ...publishedRow(),
     id: "00000000-0000-4000-8000-000000000202",
     slug: "sample-draft-project",
     status: "draft",
     featured_rank: null,
-    cover_path: null,
-    start_date: null,
-    end_date: null,
-    updated_at: "2026-02-02T00:00:00Z",
     project_translations: [{ ...EN_TRANSLATION, title: "DRAFT LEAK" }]
   };
 }
 
 async function mountListing(
   supabase: ReturnType<typeof createFakeSupabase>["client"] | null,
-  locale: "en" | "pl" | "uk" = "en"
+  locale: "en" | "pl" | "uk" = "en",
+  options: { initialRoute?: string; attachTo?: Element } = {}
 ) {
   const wrapper = await mountWithPlugins(ProjectsPage, {
     locale,
     supabase,
-    initialRoute: `/${locale}/projects`,
+    initialRoute: options.initialRoute ?? `/${locale}/projects`,
+    ...(options.attachTo ? { attachTo: options.attachTo } : {}),
     routes: [
       {
         path: "/:locale(en|pl|uk)/projects",
@@ -82,9 +105,10 @@ async function mountListing(
 async function flushPromises() {
   await nextTick();
   await new Promise(resolve => setTimeout(resolve, 0));
+  await nextTick();
 }
 
-describe("projects listing", () => {
+describe("projects listing — flat model", () => {
   it("shows the translated empty state and fabricates nothing", async () => {
     const fake = createFakeSupabase({ tables: { projects: [] } });
     const wrapper = await mountListing(fake.client, "pl");
@@ -93,20 +117,197 @@ describe("projects listing", () => {
     expect(wrapper.find(".project-card").exists()).toBe(false);
   });
 
-  it("renders published cards and never a draft row leaked into the payload", async () => {
+  it("renders one card per published project and never a leaked draft", async () => {
     const fake = createFakeSupabase({
       tables: { projects: [publishedRow(), draftRow()] }
     });
     const wrapper = await mountListing(fake.client, "pl");
 
-    // T-039: the ranked project appears in BOTH #featured and #all (the
-    // ticket defines #all as every published project); drafts stay out.
-    expect(wrapper.get("section#all").findAll(".project-card")).toHaveLength(1);
-    expect(
-      wrapper.get("section#featured").findAll(".project-card")
-    ).toHaveLength(1);
+    // One flat list: a ranked project appears ONCE (not once per section).
+    expect(wrapper.findAll(".project-card")).toHaveLength(1);
     expect(wrapper.text()).toContain("Przykładowy warsztat społeczny (PL)");
     expect(wrapper.text()).not.toContain("DRAFT LEAK");
+  });
+
+  it("orders pinned projects by rank first, then the rest newest-first", async () => {
+    const fake = createFakeSupabase({
+      tables: {
+        projects: [
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000211",
+            slug: "regular-old",
+            title: "Regular Old",
+            startDate: "2026-01-01"
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000212",
+            slug: "pinned-two",
+            title: "Pinned Two",
+            featuredRank: 2,
+            startDate: "2026-04-01"
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000213",
+            slug: "regular-new",
+            title: "Regular New",
+            startDate: "2026-05-01"
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000214",
+            slug: "pinned-one",
+            title: "Pinned One",
+            featuredRank: 1,
+            startDate: "2026-03-01"
+          })
+        ]
+      }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    const titles = wrapper
+      .findAll(".project-card__title")
+      .map(title => title.text());
+    expect(titles).toEqual([
+      "Pinned One",
+      "Pinned Two",
+      "Regular New",
+      "Regular Old"
+    ]);
+  });
+
+  it("falls back to published_at when a project has no start date", async () => {
+    const fake = createFakeSupabase({
+      tables: {
+        projects: [
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000221",
+            slug: "dated",
+            title: "Dated",
+            startDate: "2026-03-01"
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000222",
+            slug: "published-only",
+            title: "Published Only",
+            startDate: null,
+            publishedAt: "2026-06-01T00:00:00Z"
+          })
+        ]
+      }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    const titles = wrapper
+      .findAll(".project-card__title")
+      .map(title => title.text());
+    expect(titles).toEqual(["Published Only", "Dated"]);
+  });
+
+  it("marks pinned cards and leaves the rest unmarked", async () => {
+    const fake = createFakeSupabase({
+      tables: {
+        projects: [
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000231",
+            slug: "pinned",
+            title: "Pinned",
+            featuredRank: 1
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000232",
+            slug: "plain",
+            title: "Plain"
+          })
+        ]
+      }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    const cards = wrapper.findAll(".project-card");
+    expect(cards[0]!.get(".project-card__pinned").text()).toBe("Pinned");
+    expect(cards[1]!.find(".project-card__pinned").exists()).toBe(false);
+  });
+
+  it("renders the flat TOC in card order with one project anchor per card", async () => {
+    const fake = createFakeSupabase({
+      tables: {
+        projects: [
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000241",
+            slug: "pinned",
+            title: "Pinned",
+            featuredRank: 1
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000242",
+            slug: "newer",
+            title: "Newer",
+            startDate: "2026-05-01"
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000243",
+            slug: "older",
+            title: "Older",
+            startDate: "2026-01-01"
+          })
+        ]
+      }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    const links = wrapper.findAll(".page-toc__desktop a");
+    expect(links.map(link => link.attributes("href"))).toEqual([
+      "#project-pinned",
+      "#project-newer",
+      "#project-older"
+    ]);
+    expect(links.map(link => link.text())).toEqual([
+      "Pinned",
+      "Newer",
+      "Older"
+    ]);
+
+    // Flat: exactly one list level — no section headings, no nested outline.
+    expect(wrapper.get(".page-toc__desktop").findAll("ul")).toHaveLength(1);
+  });
+
+  it("gives every card the same stable project anchor the TOC points at", async () => {
+    const fake = createFakeSupabase({
+      tables: { projects: [publishedRow()] }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    expect(wrapper.find(`li#project-${CANONICAL_SLUG}`).exists()).toBe(true);
+    expect(wrapper.get(".page-toc__desktop a").attributes("href")).toBe(
+      `#project-${CANONICAL_SLUG}`
+    );
+  });
+
+  it("keeps one h1 and steps card titles to h2 (no section headings)", async () => {
+    const fake = createFakeSupabase({
+      tables: { projects: [publishedRow()] }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    expect(wrapper.findAll("h1")).toHaveLength(1);
+    expect(wrapper.findAll("h2").map(heading => heading.text())).toEqual([
+      "Sample Community Workshop (EN)"
+    ]);
+    expect(wrapper.get(".project-card__title").element.tagName).toBe("H2");
+  });
+
+  it("uses the shared About rail layout", async () => {
+    const fake = createFakeSupabase({
+      tables: { projects: [publishedRow()] }
+    });
+    const wrapper = await mountListing(fake.client);
+
+    expect(wrapper.findComponent(AreaRailLayout).exists()).toBe(true);
+    expect(wrapper.find(".area-rail__bleed").exists()).toBe(true);
+    expect(wrapper.get(".area-rail__column").classes()).toContain(
+      "projects-page__column"
+    );
+    expect(wrapper.find(".area-rail__mirror").exists()).toBe(true);
   });
 
   it("links a same-locale card with the canonical slug under the requested locale", async () => {
@@ -150,83 +351,59 @@ describe("projects listing", () => {
     expect(img.attributes("alt")).toBe("");
   });
 
-  it("keeps one h1, section h2s, and card titles stepped down to h3", async () => {
-    // T-039 outline: h1 → Featured/All h2 → card h3 (was h1 → card h2).
-    const fake = createFakeSupabase({ tables: { projects: [publishedRow()] } });
-    const wrapper = await mountListing(fake.client, "en");
-
-    expect(wrapper.findAll("h1")).toHaveLength(1);
-    expect(wrapper.findAll("h2").map(h => h.text())).toEqual([
-      "Featured",
-      "All projects"
-    ]);
-    expect(wrapper.get(".project-card__title").element.tagName).toBe("H3");
-  });
-
   it("shows the unavailable state without a client", async () => {
     const wrapper = await mountListing(null, "en");
 
     expect(wrapper.text()).toContain("temporarily unavailable");
   });
+});
 
-  describe("T-039 sectioning", () => {
-    function rankedRow(rank: number | null, slug: string, title: string) {
-      return {
-        ...publishedRow(),
-        id: `00000000-0000-4000-8000-0000000002${rank ?? 9}`,
-        slug,
-        featured_rank: rank,
-        project_translations: [{ ...EN_TRANSLATION, title }]
-      };
-    }
+describe("projects listing — legacy deep links", () => {
+  function pinnedAndPlain() {
+    return createFakeSupabase({
+      tables: {
+        projects: [
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000251",
+            slug: "pinned-first",
+            title: "Pinned First",
+            featuredRank: 1
+          }),
+          rowFor({
+            id: "00000000-0000-4000-8000-000000000252",
+            slug: "plain",
+            title: "Plain",
+            startDate: "2026-01-01"
+          })
+        ]
+      }
+    });
+  }
 
-    it("orders #featured by rank ascending, non-contiguous ranks included", async () => {
-      const fake = createFakeSupabase({
-        tables: {
-          projects: [
-            rankedRow(5, "p-five", "Fifth"),
-            rankedRow(null, "p-plain", "Plain"),
-            rankedRow(1, "p-one", "First"),
-            rankedRow(2, "p-two", "Second")
-          ]
-        }
-      });
-      const wrapper = await mountListing(fake.client, "en");
-
-      const titles = wrapper
-        .get("section#featured")
-        .findAll(".project-card__title")
-        .map(t => t.text());
-      expect(titles).toEqual(["First", "Second", "Fifth"]);
-
-      expect(wrapper.get("section#all").findAll(".project-card")).toHaveLength(
-        4
-      );
+  it("resolves #featured to the first pinned card", async () => {
+    const fake = pinnedAndPlain();
+    const wrapper = await mountListing(fake.client, "en", {
+      initialRoute: "/en/projects#featured",
+      attachTo: document.body
     });
 
-    it("omits #featured (and its TOC entry) when no project is ranked", async () => {
-      const fake = createFakeSupabase({
-        tables: { projects: [rankedRow(null, "p-plain", "Plain")] }
-      });
-      const wrapper = await mountListing(fake.client, "en");
+    expect(document.activeElement).toBe(
+      wrapper.get("#project-pinned-first h2").element
+    );
+    wrapper.unmount();
+  });
 
-      expect(wrapper.find("section#featured").exists()).toBe(false);
-      const tocLinks = wrapper
-        .findAll(".page-toc__desktop a")
-        .map(link => link.attributes("href"));
-      expect(tocLinks).toEqual(["#all"]);
+  it("keeps #all landing on the list's first card", async () => {
+    const fake = pinnedAndPlain();
+    const wrapper = await mountListing(fake.client, "en", {
+      initialRoute: "/en/projects#all",
+      attachTo: document.body
     });
 
-    it("lists both sections in the TOC when featured exist", async () => {
-      const fake = createFakeSupabase({
-        tables: { projects: [publishedRow()] }
-      });
-      const wrapper = await mountListing(fake.client, "en");
-
-      const tocLinks = wrapper
-        .findAll(".page-toc__desktop a")
-        .map(link => link.attributes("href"));
-      expect(tocLinks).toEqual(["#featured", "#all"]);
-    });
+    expect(wrapper.find("ul#all").exists()).toBe(true);
+    expect(document.activeElement).toBe(
+      wrapper.get("#project-pinned-first h2").element
+    );
+    wrapper.unmount();
   });
 });

@@ -23,6 +23,15 @@ export interface OrderableProject {
   readonly updatedAt: string;
 }
 
+/**
+ * The extra dates the flat projects listing orders by. `ProjectSummary`
+ * satisfies this structurally.
+ */
+export interface DatedProject extends OrderableProject {
+  readonly startDate: string | null;
+  readonly publishedAt: string | null;
+}
+
 /** Compares by `updatedAt` descending, breaking ties by `id` for stability. */
 function byUpdatedAtDescending(
   a: OrderableProject,
@@ -65,4 +74,55 @@ export function featuredProjects<T extends OrderableProject>(
   }
 
   return featured.sort((a, b) => (a.featuredRank ?? 0) - (b.featuredRank ?? 0));
+}
+
+/**
+ * Sortable publication date for the flat projects listing.
+ *
+ * WHY start_date first: it is the project's real-world date and what a reader
+ * means by "newest". `published_at` is the fallback because `updated_at`
+ * tracks content edits, not when the project happened. A row with neither
+ * date sorts last rather than being dropped.
+ */
+function projectTime(project: DatedProject): number | null {
+  const raw = project.startDate ?? project.publishedAt;
+  if (raw === null) return null;
+  const time = Date.parse(raw);
+  return Number.isNaN(time) ? null : time;
+}
+
+/** Newest first, with a stable id tie-break; undated rows go last. */
+function byDateDescending(a: DatedProject, b: DatedProject): number {
+  const aTime = projectTime(a);
+  const bTime = projectTime(b);
+
+  if (aTime !== null && bTime !== null && aTime !== bTime) return bTime - aTime;
+  if (aTime !== null && bTime === null) return -1;
+  if (aTime === null && bTime !== null) return 1;
+  return a.id.localeCompare(b.id);
+}
+
+/**
+ * The flat projects page order (owner model, 2026-10-27): pinned projects
+ * first, in the admin's `featured_rank` order, then every other published
+ * project newest-first by `start_date` (falling back to `published_at`).
+ * Drafts/archived rows are excluded defensively even if a payload leaks them.
+ */
+export function pinnedThenRecent<T extends DatedProject>(
+  projects: readonly T[]
+): T[] {
+  const published = publishedOnly(projects);
+
+  const pinned = published
+    .filter(project => project.featuredRank !== null)
+    .sort(
+      (a, b) =>
+        (a.featuredRank ?? 0) - (b.featuredRank ?? 0) || byDateDescending(a, b)
+    );
+
+  const rest = published
+    .filter(project => project.featuredRank === null)
+    .sort(byDateDescending);
+
+  return [...pinned, ...rest];
 }

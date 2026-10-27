@@ -85,6 +85,8 @@ describe("fetchPublishedProjects", () => {
 
     const select = selectText(fake.calls);
     expect(select).toContain("project_translations(locale, title, summary)");
+    // The flat listing orders by start_date with a published_at fallback.
+    expect(select).toContain("published_at");
     expect(select).not.toContain("body");
   });
 
@@ -103,6 +105,7 @@ describe("fetchPublishedProjects", () => {
     expect(project!.isFallback).toBe(false);
     expect(project!.featuredRank).toBe(2);
     expect(project!.coverPath).toBe("fixtures/projects/cover.webp");
+    expect(project!.publishedAt).toBe("2026-01-05T12:00:00Z");
     // List cards do not need the long-form body; the detail fetch keeps it.
     expect(project!.body).toBeNull();
     expect(project!.summary).toBe("Podsumowanie (PL)");

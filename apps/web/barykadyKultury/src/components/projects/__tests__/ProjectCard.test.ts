@@ -27,6 +27,7 @@ function projectView(
     coverUrl: null,
     startDate: null,
     endDate: null,
+    publishedAt: null,
     updatedAt: "2026-02-01T00:00:00Z",
     ...overrides
   };
@@ -34,16 +35,21 @@ function projectView(
 
 async function mountCard(
   project: ProjectSummaryView,
-  options: { href?: string; locale?: "en" | "pl" | "uk" } = {}
+  options: {
+    href?: string;
+    locale?: "en" | "pl" | "uk";
+    pinned?: boolean;
+  } = {}
 ) {
   const {
     href = `/${options.locale ?? "pl"}/projects/${project.slug}`,
-    locale = "pl"
+    locale = "pl",
+    pinned = false
   } = options;
 
   return mountWithPlugins(ProjectCard, {
     locale,
-    props: { project, href },
+    props: { project, href, pinned },
     initialRoute: href
   });
 }
@@ -76,6 +82,17 @@ describe("ProjectCard", () => {
 
     expect(wrapper.findAll("h2")).toHaveLength(0);
     expect(wrapper.get(".project-card__title").element.tagName).toBe("H3");
+  });
+
+  it("shows the localized Pinned marker only when the card is pinned", async () => {
+    const pinned = await mountCard(projectView(), {
+      pinned: true,
+      locale: "en"
+    });
+    expect(pinned.get(".project-card__pinned").text()).toBe("Pinned");
+
+    const plain = await mountCard(projectView());
+    expect(plain.find(".project-card__pinned").exists()).toBe(false);
   });
 
   it("renders without a cover: no img element at all", async () => {
