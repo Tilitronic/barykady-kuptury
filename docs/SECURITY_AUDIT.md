@@ -2,12 +2,13 @@
 
 **Owner:** D-56 item 3 (first half) · **Last reviewed:** 2026-10-27
 **Authority:** `docs/architecture.md` §6 (authorization at the data boundary),
-`docs/tickets/DECISIONS.md` D-56, `supabase/migrations/20261027140000_admin_audit_log.sql`.
+`docs/tickets/DECISIONS.md` D-56, `supabase/migrations/20261027140000_admin_audit_log.sql`,
+`supabase/migrations/20261027150000_admin_audit_actor_scope.sql`.
 
-`public.admin_audit_log` is a server-side, append-only record of **root
-administrator** mutations. It is written in PostgreSQL by triggers, so a client
-that bypasses the admin screens still leaves the same trace. There is no UI in
-this delivery; admins can read the trail, nobody can write it directly.
+`public.admin_audit_log` is a server-side, append-only record of **successful
+authenticated-user mutations**. It is written in PostgreSQL by triggers, so a
+client that bypasses the admin screens still leaves the same trace. There is no
+UI in this delivery; admins can read the trail, nobody can write it directly.
 
 ## What is recorded
 
@@ -28,11 +29,14 @@ One row per mutated row on these ten tables:
 
 ### Actor rule
 
-A row is recorded only when `auth.uid()` is present **and**
-`public.is_admin()` is true. Anonymous, service-role, importer, migration/seed
-and scoped-editor (`projects:write`, `settings:write`, …) writes are skipped, so
-public and system writes never masquerade as admin activity. Scoped-editor
-activity is a known gap of this first half and is not recorded.
+A row is recorded for **every successful write by an authenticated user**,
+i.e. whenever `auth.uid()` is present. Scoped editors (`projects:write`,
+`settings:write`, …) are included: RLS and the mutation RPCs already decide
+*whether* an authenticated user may write, and the audit records *that* they
+wrote. Anonymous and system writes have no `auth.uid()` — seed, migrations,
+`service_role` and importer activity produce no row — so public and system
+activity never masquerades as a human action. The trigger is AFTER, so only
+writes that succeeded are recorded.
 
 ### Redaction rule (mandatory)
 
@@ -100,7 +104,8 @@ when the caller carries `app_metadata.role = 'admin'`.
 
 ## Verification
 
-`supabase/tests/admin_audit_log_test.sql` (58 pgTAP assertions) covers admin
-insert/update/delete, the anonymous and system skip rule, `anon` read denial,
-settings redaction, the truncation marker, and append-only insert/update/delete
-denial. Run `supabase test db` after `supabase db push --local`.
+`supabase/tests/admin_audit_log_test.sql` (65 pgTAP assertions) covers admin
+insert/update/delete, a scoped `projects:write` editor update, the anonymous and
+system skip rule, `anon` read denial, settings redaction, the truncation marker,
+and append-only insert/update/delete denial. Run `supabase test db` after
+`supabase db push --local`.

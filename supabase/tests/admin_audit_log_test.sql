@@ -3,8 +3,10 @@
 -- Design authority:
 --   * supabase/migrations/20261027140000_admin_audit_log.sql — the table, RLS
 --     shape, the SECURITY DEFINER writer and the ten triggers under test.
---   * docs/SECURITY_AUDIT.md — the actor rule (root admin only), the settings
---     redaction rule and the 8 KB truncation contract asserted here.
+--   * supabase/migrations/20261027150000_admin_audit_actor_scope.sql — the
+--     widened actor rule: every authenticated user, scoped editors included.
+--   * docs/SECURITY_AUDIT.md — the actor rule (any authenticated writer), the
+--     settings redaction rule and the 8 KB truncation contract asserted here.
 --   * supabase/migrations/20261018120000_rls_policies.sql — identity
 --     simulation stands on the verified request.jwt.claims GUC and
 --     public.is_admin(); the test never invents another admin mechanism.
@@ -19,7 +21,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(58);
+select plan(65);
 
 -- ---------------------------------------------------------------------------
 -- Shape, security and privileges
@@ -358,6 +360,110 @@ select ok(
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Scoped editors are audited (D-56 follow-up)
+-- ---------------------------------------------------------------------------
+-- RLS/RPC guards already decide whether a projects:write editor may write; the
+-- trail must record that they did. This editor is deliberately not a root
+-- admin (no is_admin()), so only the widened auth.uid() rule can pass.
+
+select set_config(
+  'request.jwt.claims',
+  $json${"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated","email":"audit@demo.local","app_metadata":{"role":"admin"}}$json$,
+  true
+);
+set local role authenticated;
+
+insert into public.projects (id, slug, status)
+values ('d0000000-0000-4000-8000-0000000000a5', 'audit-log-editor-project', 'draft');
+
+reset role;
+
+select is(
+  (select count(*)::integer from public.admin_audit_log),
+  4,
+  'the admin setup INSERT is recorded before the editor writes'
+);
+
+select set_config(
+  'request.jwt.claims',
+  $json${"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated","email":"editor@demo.local","app_metadata":{"role":"editor","scopes":["projects:write"]}}$json$,
+  true
+);
+set local role authenticated;
+
+update public.projects
+   set status = 'archived'
+ where id = 'd0000000-0000-4000-8000-0000000000a5';
+
+reset role;
+
+select is(
+  (select count(*)::integer from public.admin_audit_log),
+  5,
+  'a scoped editor UPDATE produces one audit row'
+);
+
+select is(
+  (
+    select action
+      from public.admin_audit_log
+     where row_id = 'd0000000-0000-4000-8000-0000000000a5'
+     order by id desc
+     limit 1
+  ),
+  'update',
+  'the editor mutation is recorded as an update'
+);
+
+select is(
+  (
+    select actor_id
+      from public.admin_audit_log
+     where row_id = 'd0000000-0000-4000-8000-0000000000a5'
+     order by id desc
+     limit 1
+  ),
+  'd0000000-0000-4000-8000-000000000002'::uuid,
+  'the editor row names the scoped editor, not a root admin'
+);
+
+select is(
+  (
+    select actor_email
+      from public.admin_audit_log
+     where row_id = 'd0000000-0000-4000-8000-0000000000a5'
+     order by id desc
+     limit 1
+  ),
+  'editor@demo.local',
+  'the editor email is snapshotted from the JWT'
+);
+
+select is(
+  (
+    select before ->> 'status'
+      from public.admin_audit_log
+     where row_id = 'd0000000-0000-4000-8000-0000000000a5'
+     order by id desc
+     limit 1
+  ),
+  'draft',
+  'the editor update keeps the before snapshot'
+);
+
+select is(
+  (
+    select after ->> 'status'
+      from public.admin_audit_log
+     where row_id = 'd0000000-0000-4000-8000-0000000000a5'
+     order by id desc
+     limit 1
+  ),
+  'archived',
+  'the editor update keeps the after snapshot'
+);
+
+-- ---------------------------------------------------------------------------
 -- Anonymous writes: denied, and never recorded
 -- ---------------------------------------------------------------------------
 
@@ -389,16 +495,16 @@ reset role;
 
 select is(
   (select count(*)::integer from public.admin_audit_log),
-  3,
+  5,
   'the denied anonymous write produced no audit row'
 );
 
 -- ---------------------------------------------------------------------------
--- Non-admin actors are skipped, not anonymised
+-- Unauthenticated/system actors are skipped, not anonymised
 -- ---------------------------------------------------------------------------
 -- service_role is the clearest "system" actor: it bypasses RLS and its write
 -- succeeds, so the absence of a row proves the actor rule rather than a failed
--- statement.
+-- statement. It has no auth.uid(), so it must not look like a human action.
 
 select set_config('request.jwt.claims', '', true);
 set local role service_role;
@@ -410,7 +516,7 @@ reset role;
 
 select is(
   (select count(*)::integer from public.admin_audit_log),
-  3,
+  5,
   'a successful service-role write produces no audit row'
 );
 
@@ -421,7 +527,7 @@ select is(
      where row_id = 'd0000000-0000-4000-8000-0000000000b2'
   ),
   0,
-  'the system-written row is not masqueraded as admin activity'
+  'the system-written row is not masqueraded as human activity'
 );
 
 -- ---------------------------------------------------------------------------
@@ -448,7 +554,7 @@ reset role;
 
 select is(
   (select count(*)::integer from public.admin_audit_log),
-  4,
+  6,
   'the settings update adds one audit row'
 );
 
