@@ -127,10 +127,6 @@ const en = {
         title: "Documents",
         description: "Regulations, reports and official files"
       },
-      "projects-featured": {
-        title: "Featured",
-        description: "Featured projects section on the Projects page"
-      },
       "projects-all": {
         title: "All projects",
         description: "Every published project on the Projects page"

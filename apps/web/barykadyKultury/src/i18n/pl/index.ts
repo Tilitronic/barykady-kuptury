@@ -112,13 +112,9 @@ const pl: MessageSchema = {
         title: "Dokumenty",
         description: "Regulaminy, raporty i oficjalne pliki"
       },
-      "projects-featured": {
-        title: "Wyróżnione",
-        description: "Sekcja wyróżnionych projektów na stronie Projekty"
-      },
       "projects-all": {
-        title: "Wszystkie projekty",
-        description: "Wszystkie opublikowane projekty na stronie Projekty"
+        title: "Lista projektów",
+        description: "Wszystkie opublikowane projekty, przypięte najpierw"
       },
       "events-upcoming": {
         title: "Nadchodzące",

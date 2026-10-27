@@ -106,13 +106,9 @@ const uk: MessageSchema = {
         title: "Документи",
         description: "Регламенти, звіти та офіційні файли"
       },
-      "projects-featured": {
-        title: "Вибрані",
-        description: "Розділ вибраних проєктів на сторінці «Проєкти»"
-      },
       "projects-all": {
-        title: "Усі проєкти",
-        description: "Усі опубліковані проєкти на сторінці «Проєкти»"
+        title: "Список проєктів",
+        description: "Усі опубліковані проєкти, спочатку закріплені"
       },
       "events-upcoming": {
         title: "Майбутні",

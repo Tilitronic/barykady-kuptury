@@ -23,7 +23,7 @@
         applied); hover transitions use --motion-duration and the global
         kill switch in tokens.css neutralizes them.
       - Stale section links (m5, documented degradation): nav entries like
-        `projects-featured` or the positional About anchors point at sections
+        `projects-all` or the positional About anchors point at sections
         that exist only when the destination has the data. The page itself
         always resolves; a missing anchor simply lands at the page top —
         validating cross-page anchors from the header is impossible without

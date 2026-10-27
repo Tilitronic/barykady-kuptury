@@ -44,7 +44,7 @@ withDefaults(
 );
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .area-rail {
   min-width: 0;
 }

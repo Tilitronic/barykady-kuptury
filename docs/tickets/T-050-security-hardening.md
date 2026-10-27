@@ -52,7 +52,7 @@ enforcement.
 |---|---|---|
 | **MFA assurance (`amr`) not enforced at the data boundary** | Enforcing it now would lock out every admin who has not enrolled, including fixtures; enrolment must come first | Once all admins are enrolled, require `amr` containing `mfa` in `has_capability()` / destructive RPCs and in `verifyAdminToken` |
 | **Audit log has no UI and no retention policy** | The owner asked for the trail, not a viewer; retention/purge is a superuser decision | Add a read-only admin view (root admin only) and a documented retention window |
-| **Calendar API key is referrer-restricted, not secret** | It is a public read-only calendar by design; documented in `docs/GOOGLE_CALENDAR.md` | Rotate if abused; consider a server-side proxy if the calendar ever becomes private |
+| **Calendar API key is a server-only credential, not a secret** | It is only read by the Netlify function against a deliberately public calendar; referrer restrictions do not apply to server-to-server calls, so the restriction is API scope only | Rotate if abused; consider a server-side proxy if the calendar ever becomes private |
 | **`media:write` is bucket-wide** | Pre-existing, recorded in ana004 as tracked debt | Folder-prefix policy per feature |
 | **PRD §6 still lists publication admin as MVP** | D-54 parked publications; the PRD was not rewritten | Owner decision: update the PRD or re-scope the release |
 

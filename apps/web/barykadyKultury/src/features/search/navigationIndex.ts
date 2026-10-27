@@ -16,7 +16,7 @@
  * SSR before i18n boot) the row still routes correctly and its title falls
  * back to the structural id — the layer never ships its own prose.
  *
- * Section-link staleness (m5): entries like `projects-featured` point at
+ * Section-link staleness (m5): entries like `projects-all` point at
  * anchors that exist only when the destination page has the data (ranked
  * projects, authored About sections). A stale hash degrades to the page top —
  * the page itself always resolves; validating every cross-page anchor would
@@ -141,16 +141,10 @@ const ABOUT_SECTIONS: readonly NavigationEntry[] = [
 
 const AREA_SECTIONS: readonly NavigationEntry[] = [
   {
-    id: "projects-featured",
-    kind: "section",
-    path: "projects#featured",
-    keywords: ["featured", "wyróżnione", "вибрані", "projects", "projekty"]
-  },
-  {
     id: "projects-all",
     kind: "section",
     path: "projects#all",
-    keywords: ["all", "wszystkie", "усі", "projects", "projekty"]
+    keywords: ["all", "list", "lista", "список", "wszystkie", "усі", "projects", "projekty"]
   },
   {
     id: "events-upcoming",

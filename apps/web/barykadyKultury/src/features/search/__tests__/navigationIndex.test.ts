@@ -77,7 +77,10 @@ describe("searchNavigation", () => {
   });
 
   it("finds area sections and calendar anchors", () => {
-    expect(nav("featured")[0]?.route).toBe("/en/projects#featured");
+    // `featured` now resolves to the homepage carousel; the projects page has
+    // one flat list, so its only section entry is the list itself.
+    expect(nav("featured")[0]?.route).toBe("/en#featured");
+    expect(nav("list")[0]?.route).toBe("/en/projects#all");
     expect(nav("minione", "pl")[0]?.route).toBe("/pl/events#past");
     expect(nav("calendar")[0]?.route).toBe("/en/events#calendar");
   });
@@ -88,7 +91,7 @@ describe("searchNavigation", () => {
   });
 
   it("is diacritic-insensitive for Polish queries", () => {
-    expect(nav("wyroznione", "pl")[0]?.route).toBe("/pl/projects#featured");
+    expect(nav("wyroznione", "pl")[0]?.route).toBe("/pl#featured");
   });
 
   it("returns localized titles for the active locale", () => {
@@ -152,7 +155,6 @@ describe("registry helpers", () => {
       "about-team",
       "about-documents",
       "projects",
-      "projects-featured",
       "projects-all",
       "events",
       "events-upcoming",
