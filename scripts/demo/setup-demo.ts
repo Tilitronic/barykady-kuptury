@@ -214,9 +214,9 @@ async function uploadAssets(
 function verifyCounts(container: string): Map<string, string> {
   const counts = parseCountRows(query(container, buildCountQuery()));
   const expected: Record<string, string> = {
-    projects: "8",
-    featured_ranks: "1,2,5",
-    published_projects: "6",
+    projects: "14",
+    featured_ranks: "1,2,3,4,5,6",
+    published_projects: "12",
     home_translations: "3",
     about_translations: "3",
     publications: "6",

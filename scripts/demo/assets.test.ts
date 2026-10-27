@@ -37,7 +37,7 @@ describe("writeDemoAssets", () => {
     const root = mkdtempSync(join(tmpdir(), "demo-assets-"));
     try {
       const generated = writeDemoAssets(root);
-      expect(generated).toHaveLength(21);
+      expect(generated).toHaveLength(27);
       for (const item of generated) {
         expect(item.filePath).toBe(
           join(root, item.asset.bucket, item.asset.path)

@@ -12,8 +12,8 @@ describe("demo asset manifest", () => {
   const manifest = buildAssetManifest();
 
   test("contains exactly the demo assets the seed references", () => {
-    expect(manifest).toHaveLength(21);
-    expect(manifest.filter(asset => asset.kind === "cover")).toHaveLength(6);
+    expect(manifest).toHaveLength(27);
+    expect(manifest.filter(asset => asset.kind === "cover")).toHaveLength(12);
     expect(manifest.filter(asset => asset.kind === "avatar")).toHaveLength(5);
     expect(manifest.filter(asset => asset.kind === "publication")).toHaveLength(
       7
@@ -75,12 +75,15 @@ describe("demo asset manifest", () => {
     ).toEqual(new Set(["en", "pl", "uk"]));
   });
 
-  test("includes the two featured project covers with ranks 1 and 2 plus rank 5", () => {
+  test("includes a cover for every featured project (ranks 1 to 6)", () => {
     const coverSlugs = manifest
       .filter(asset => asset.kind === "cover")
       .map(asset => asset.slug);
     expect(coverSlugs).toContain("demo-cultural-bridge");
     expect(coverSlugs).toContain("demo-language-lab");
+    expect(coverSlugs).toContain("demo-community-workshops");
+    expect(coverSlugs).toContain("demo-cultural-exchange");
     expect(coverSlugs).toContain("demo-memory-archive");
+    expect(coverSlugs).toContain("demo-youth-theatre");
   });
 });

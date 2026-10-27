@@ -46,7 +46,13 @@ const COVER_SLUGS = [
   "demo-memory-archive",
   "demo-youth-media",
   "demo-eco-workshop",
-  "demo-fallback-story"
+  "demo-fallback-story",
+  "demo-community-workshops",
+  "demo-cultural-exchange",
+  "demo-youth-theatre",
+  "demo-oral-history-archive",
+  "demo-volunteer-academy",
+  "demo-neighbourhood-festival"
 ] as const;
 
 const AVATAR_SLUGS = [

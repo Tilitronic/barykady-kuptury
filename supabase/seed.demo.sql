@@ -156,8 +156,9 @@ where (
 );
 
 -- ===========================================================================
--- Projects: 8 total = 2 reused base fixtures + 6 new demo fixtures
--- Published (6): ranks 1, 2 and 5 featured; one missing PL/UK translation.
+-- Projects: 14 total = 2 reused base fixtures + 12 new demo fixtures
+-- Published (12): ranks 1–6 featured (dense set); one missing PL/UK
+-- translation (demo-fallback-story) exercises the locale fallback.
 -- Draft (1) and archived (1) exercise the lifecycle and hidden states.
 -- ===========================================================================
 
@@ -628,6 +629,540 @@ Ten fikcyjny projekt jest zarchiwizowany i nie może pojawiać się na publiczny
     '2025-01-01T09:00:00Z', '2025-01-01T09:00:00Z'
   )
 on conflict (id) do nothing;
+
+-- ===========================================================================
+-- Extra fixture projects (P9–P14): fictional, local-demo-only rows that give
+-- the projects page, homepage carousel and page TOC more realistic volumes.
+-- Featured ranks 3, 4 and 6 keep the featured set unique and dense (1–6).
+-- ===========================================================================
+
+-- P9 — published, featured rank 3
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000216', 'demo-community-workshops', 'published', 3,
+  'demo/projects/demo-community-workshops-cover.png',
+  '2026-02-15', '2026-06-30', '2026-02-10T09:00:00Z',
+  '2026-02-10T09:00:00Z', '2026-02-10T09:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002261',
+    '10000000-0000-4000-8000-000000000216', 'en', 'Community Workshop Series (Fictional Demo)',
+    'A fictional series of neighbourhood workshops for local layout testing.',
+    $demo_p9_en$Residents meet twice a month to plan small, practical workshops: bicycle repairs, basic sewing and household budgeting. Each session is led by a volunteer with support from a local facilitator.
+
+The series deliberately covers different skill levels so that newcomers and returning participants can join the same group. Materials are shared, and no prior experience is needed.
+
+Participation is free in this fictional scenario, and session notes are published after each meeting so that people who could not attend can follow along.$demo_p9_en$, false,
+    '2026-02-10T09:00:00Z', '2026-02-10T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002262',
+    '10000000-0000-4000-8000-000000000216', 'pl', 'Cykl warsztatów sąsiedzkich (fikcyjna wersja demo)',
+    'Fikcyjny cykl warsztatów sąsiedzkich do lokalnego testowania układu strony.',
+    $demo_p9_pl$Mieszkańcy spotykają się dwa razy w miesiącu, aby planować niewielkie, praktyczne warsztaty: naprawę rowerów, podstawy szycia i domowe budżetowanie. Każde spotkanie prowadzi wolontariusz lub wolontariuszka przy wsparciu lokalnego koordynatora.
+
+Cykl celowo obejmuje różne poziomy zaawansowania, dzięki czemu w jednej grupie mogą spotkać się osoby zaczynające i wracające do zajęć. Materiały są wspólne, a wcześniejsze doświadczenie nie jest wymagane.
+
+Udział w tym fikcyjnym scenariuszu jest bezpłatny, a notatki ze spotkań publikujemy po każdym warsztacie, aby osoby nieobecne mogły śledzić przebieg zajęć.$demo_p9_pl$, false,
+    '2026-02-10T09:00:00Z', '2026-02-10T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002263',
+    '10000000-0000-4000-8000-000000000216', 'uk', 'Серія громадських майстерень (фіктивна демоверсія)',
+    'Фіктивна серія сусідських майстерень для локальної перевірки макета.',
+    $demo_p9_uk$Мешканці зустрічаються двічі на місяць, щоб планувати невеликі практичні майстерні: ремонт велосипедів, основи шиття та планування домашнього бюджету. Кожне заняття веде волонтер чи волонтерка за підтримки місцевого координатора.
+
+Серія навмисно охоплює різні рівні підготовки, щоб новачки й ті, хто повертається до занять, могли працювати в одній групі. Матеріали спільні, а попередній досвід не потрібен.
+
+У цьому вигаданому сценарії участь безкоштовна, а нотатки із зустрічей публікуються після кожного заняття, щоб відсутні могли стежити за перебігом.$demo_p9_uk$, false,
+    '2026-02-10T09:00:00Z', '2026-02-10T09:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
+
+-- P10 — published, featured rank 4
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000217', 'demo-cultural-exchange', 'published', 4,
+  'demo/projects/demo-cultural-exchange-cover.png',
+  '2026-03-05', '2026-05-20', '2026-03-01T10:00:00Z',
+  '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002271',
+    '10000000-0000-4000-8000-000000000217', 'en', 'Neighbourhood Cultural Exchange (Fictional Demo)',
+    'A fictional exchange of recipes, songs and craft skills between two neighbourhood groups.',
+    $demo_p10_en$Two fictional neighbourhood groups meet once a month to share recipes, songs and craft techniques. Each evening has a single theme, and everyone brings one example from their own home or family tradition.
+
+The series ends with an open evening where both groups present what they learned. All partner names, places and details in this fixture are invented for local layout testing.$demo_p10_en$, false,
+    '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002272',
+    '10000000-0000-4000-8000-000000000217', 'pl', 'Sąsiedzka wymiana kulturowa (fikcyjna wersja demo)',
+    'Fikcyjna wymiana przepisów, piosenek i technik rękodzieła między dwiema grupami sąsiedzkimi.',
+    $demo_p10_pl$Dwie fikcyjne grupy sąsiedzkie spotykają się raz w miesiącu, aby dzielić się przepisami, piosenkami i technikami rękodzieła. Każdy wieczór ma jeden temat, a uczestnicy przynoszą po jednym przykładzie z własnego domu lub tradycji rodzinnej.
+
+Cykl kończy się otwartym wieczorem, podczas którego obie grupy pokazują, czego się nauczyły. Wszystkie nazwy partnerów, miejsca i szczegóły w tym fixturze są wymyślone na potrzeby testowania układu strony.$demo_p10_pl$, false,
+    '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002273',
+    '10000000-0000-4000-8000-000000000217', 'uk', 'Сусідський культурний обмін (фіктивна демоверсія)',
+    'Фіктивний обмін рецептами, піснями й техніками рукоділля між двома сусідськими групами.',
+    $demo_p10_uk$Дві вигадані сусідські групи зустрічаються раз на місяць, щоб ділитися рецептами, піснями та техніками рукоділля. Кожен вечір має одну тему, і всі приносять по одному прикладу з власної оселі чи родинної традиції.
+
+Серія завершується відкритим вечором, де обидві групи показують, чого навчилися. Усі назви партнерів, місця й подробиці в цій фікстурі вигадані для локальної перевірки макета.$demo_p10_uk$, false,
+    '2026-03-01T10:00:00Z', '2026-03-01T10:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
+
+-- P11 — published, featured rank 6
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000218', 'demo-youth-theatre', 'published', 6,
+  'demo/projects/demo-youth-theatre-cover.png',
+  '2026-04-10', '2026-07-15', '2026-04-05T09:00:00Z',
+  '2026-04-05T09:00:00Z', '2026-04-05T09:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002281',
+    '10000000-0000-4000-8000-000000000218', 'en', 'Youth Theatre Studio (Fictional Demo)',
+    'A fictional youth theatre studio preparing a small street performance.',
+    $demo_p11_en$A group of young people meets after school to build a short street performance from scratch. The studio covers voice, movement and simple stage design, with older participants mentoring newcomers.
+
+The fictional season ends with two open rehearsals in a neighbourhood square. No real venue, school or partner is named in this fixture.$demo_p11_en$, false,
+    '2026-04-05T09:00:00Z', '2026-04-05T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002282',
+    '10000000-0000-4000-8000-000000000218', 'pl', 'Studio teatralne dla młodzieży (fikcyjna wersja demo)',
+    'Fikcyjne studio teatralne przygotowujące krótki występ plenerowy.',
+    $demo_p11_pl$Grupa młodych osób spotyka się po szkole, aby od podstaw przygotować krótki występ uliczny. Zajęcia obejmują pracę z głosem, ruchem i prostą scenografią, a starsi uczestnicy wspierają nowych.
+
+Fikcyjny sezon kończy się dwiema otwartymi próbami na sąsiedzkim placu. W tym fixturze nie występują prawdziwe sale, szkoły ani partnerzy.$demo_p11_pl$, false,
+    '2026-04-05T09:00:00Z', '2026-04-05T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002283',
+    '10000000-0000-4000-8000-000000000218', 'uk', 'Молодіжна театральна студія (фіктивна демоверсія)',
+    'Фіктивна молодіжна театральна студія, що готує невелику вуличну виставу.',
+    $demo_p11_uk$Група молодих людей зустрічається після школи, щоб з нуля підготувати коротку вуличну виставу. Заняття охоплюють роботу з голосом, рухом і простими декораціями, а старші учасники підтримують новачків.
+
+Фіктивний сезон завершується двома відкритими репетиціями на сусідській площі. У цій фікстурі не згадано справжніх залів, шкіл чи партнерів.$demo_p11_uk$, false,
+    '2026-04-05T09:00:00Z', '2026-04-05T09:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
+
+-- P12 — published, not featured
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000219', 'demo-oral-history-archive', 'published', null,
+  'demo/projects/demo-oral-history-archive-cover.png',
+  '2026-01-20', '2026-12-15', '2026-01-15T09:00:00Z',
+  '2026-01-15T09:00:00Z', '2026-01-15T09:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002291',
+    '10000000-0000-4000-8000-000000000219', 'en', 'Oral History Archive (Fictional Demo)',
+    'A fictional oral-history archive collecting short recorded memories from residents.',
+    $demo_p12_en$Volunteers record short conversations with residents about everyday life in the neighbourhood. Each recording is transcribed, lightly edited and stored with the speaker's consent in this fictional scenario.
+
+The archive is organised by theme rather than by person, so future visitors can follow a topic across several voices. All contributors, dates and places in this fixture are invented.$demo_p12_en$, false,
+    '2026-01-15T09:00:00Z', '2026-01-15T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002292',
+    '10000000-0000-4000-8000-000000000219', 'pl', 'Archiwum historii mówionej (fikcyjna wersja demo)',
+    'Fikcyjne archiwum historii mówionej gromadzące krótkie wspomnienia mieszkańców.',
+    $demo_p12_pl$Wolontariusze nagrywają krótkie rozmowy z mieszkańcami o codziennym życiu w sąsiedztwie. Każde nagranie jest przepisywane, lekko redagowane i przechowywane za zgodą osoby mówiącej w tym fikcyjnym scenariuszu.
+
+Archiwum jest uporządkowane tematycznie, a nie według osób, dzięki czemu przyszli odwiedzający mogą śledzić jeden wątek w kilku relacjach. Wszyscy narratorzy, daty i miejsca w tym fixturze są wymyśleni.$demo_p12_pl$, false,
+    '2026-01-15T09:00:00Z', '2026-01-15T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002293',
+    '10000000-0000-4000-8000-000000000219', 'uk', 'Архів усної історії (фіктивна демоверсія)',
+    'Фіктивний архів усної історії, що збирає короткі спогади мешканців.',
+    $demo_p12_uk$Волонтери записують короткі розмови з мешканцями про повсякденне життя в сусідстві. Кожен запис розшифровується, легко редагується й зберігається за згодою мовця в цьому вигаданому сценарії.
+
+Архів упорядковано за темами, а не за людьми, тож майбутні відвідувачі можуть простежити одну тему в кількох голосах. Усі оповідачі, дати й місця в цій фікстурі вигадані.$demo_p12_uk$, false,
+    '2026-01-15T09:00:00Z', '2026-01-15T09:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
+
+-- P13 — published, not featured
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000220', 'demo-volunteer-academy', 'published', null,
+  'demo/projects/demo-volunteer-academy-cover.png',
+  '2026-09-01', '2026-11-30', '2026-08-25T09:00:00Z',
+  '2026-08-25T09:00:00Z', '2026-08-25T09:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002301',
+    '10000000-0000-4000-8000-000000000220', 'en', 'Volunteer Academy (Fictional Demo)',
+    'A fictional training academy for new volunteers.',
+    $demo_p13_en$New volunteers join a short training cycle covering welcoming visitors, accessibility basics and safe event support. Sessions mix short presentations with practical exercises in pairs.
+
+After the training, participants can shadow an experienced volunteer at a fictional community event. The academy is free in this fixture, and all organisers are fictional.$demo_p13_en$, false,
+    '2026-08-25T09:00:00Z', '2026-08-25T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002302',
+    '10000000-0000-4000-8000-000000000220', 'pl', 'Akademia wolontariatu (fikcyjna wersja demo)',
+    'Fikcyjna akademia szkoleniowa dla nowych osób wolontariackich.',
+    $demo_p13_pl$Nowe osoby wolontariackie rozpoczynają krótki cykl szkoleń obejmujący witanie odwiedzających, podstawy dostępności i bezpieczne wsparcie wydarzeń. Zajęcia łączą krótkie prezentacje z ćwiczeniami praktycznymi w parach.
+
+Po szkoleniu uczestnicy mogą towarzyszyć doświadczonej osobie podczas fikcyjnego wydarzenia sąsiedzkiego. W tym fixturze akademia jest bezpłatna, a wszystkie osoby organizujące są wymyślone.$demo_p13_pl$, false,
+    '2026-08-25T09:00:00Z', '2026-08-25T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002303',
+    '10000000-0000-4000-8000-000000000220', 'uk', 'Волонтерська академія (фіктивна демоверсія)',
+    'Фіктивна навчальна академія для нових волонтерів.',
+    $demo_p13_uk$Нові волонтери проходять короткий цикл навчання: привітання відвідувачів, основи доступності та безпечна підтримка подій. Заняття поєднують короткі презентації з практичними вправами в парах.
+
+Після навчання учасники можуть супроводжувати досвідченого волонтера на вигаданій громадській події. У цій фікстурі академія безкоштовна, а всі організатори вигадані.$demo_p13_uk$, false,
+    '2026-08-25T09:00:00Z', '2026-08-25T09:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
+
+-- P14 — published, not featured
+insert into public.projects (
+  id, slug, status, featured_rank, cover_path, start_date, end_date, published_at, created_at, updated_at
+)
+values (
+  '10000000-0000-4000-8000-000000000221', 'demo-neighbourhood-festival', 'published', null,
+  'demo/projects/demo-neighbourhood-festival-cover.png',
+  '2026-08-14', '2026-08-16', '2026-08-01T09:00:00Z',
+  '2026-08-01T09:00:00Z', '2026-08-01T09:00:00Z'
+)
+on conflict (id) do update
+  set slug = excluded.slug,
+      status = excluded.status,
+      featured_rank = excluded.featured_rank,
+      cover_path = excluded.cover_path,
+      start_date = excluded.start_date,
+      end_date = excluded.end_date,
+      published_at = excluded.published_at
+where (
+  public.projects.slug,
+  public.projects.status,
+  public.projects.featured_rank,
+  public.projects.cover_path,
+  public.projects.start_date,
+  public.projects.end_date,
+  public.projects.published_at
+) is distinct from (
+  excluded.slug,
+  excluded.status,
+  excluded.featured_rank,
+  excluded.cover_path,
+  excluded.start_date,
+  excluded.end_date,
+  excluded.published_at
+);
+
+insert into public.project_translations (
+  id, project_id, locale, title, summary, body, needs_review, created_at, updated_at
+)
+values
+  (
+    '10000000-0000-4000-8000-000000002311',
+    '10000000-0000-4000-8000-000000000221', 'en', 'Neighbourhood Festival (Fictional Demo)',
+    'A fictional three-day neighbourhood festival with music, food and open workshops.',
+    $demo_p14_en$A fictional weekend festival brings together local musicians, home cooks and craft groups on a single street. The programme mixes short concerts with open workshops and a shared evening meal.
+
+Everything is planned so that visitors can drop in for an hour or stay for the whole day. Venue names, performers and sponsors in this fixture are invented for local design testing.$demo_p14_en$, false,
+    '2026-08-01T09:00:00Z', '2026-08-01T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002312',
+    '10000000-0000-4000-8000-000000000221', 'pl', 'Festiwal sąsiedzki (fikcyjna wersja demo)',
+    'Fikcyjny trzydniowy festiwal sąsiedzki z muzyką, jedzeniem i otwartymi warsztatami.',
+    $demo_p14_pl$Fikcyjny weekendowy festiwal łączy lokalnych muzyków, domowych kucharzy i grupy rękodzielnicze na jednej ulicy. Program zawiera krótkie koncerty, otwarte warsztaty i wspólny wieczorny posiłek.
+
+Wszystko zaplanowano tak, aby odwiedzający mogli wpaść na godzinę albo zostać na cały dzień. Nazwy miejsc, wykonawców i sponsorów w tym fixturze są wymyślone na potrzeby lokalnego testowania projektu.$demo_p14_pl$, false,
+    '2026-08-01T09:00:00Z', '2026-08-01T09:00:00Z'
+  ),
+  (
+    '10000000-0000-4000-8000-000000002313',
+    '10000000-0000-4000-8000-000000000221', 'uk', 'Сусідський фестиваль (фіктивна демоверсія)',
+    'Фіктивний триденний сусідський фестиваль із музикою, їжею та відкритими майстернями.',
+    $demo_p14_uk$Вигаданий фестиваль вихідного дня збирає місцевих музикантів, домашніх кухарів і групи рукоділля на одній вулиці. Програма поєднує короткі концерти з відкритими майстернями та спільною вечерею.
+
+Усе сплановано так, щоб відвідувачі могли зайти на годину або залишитися на цілий день. Назви локацій, виконавців і спонсорів у цій фікстурі вигадані для локальної перевірки дизайну.$demo_p14_uk$, false,
+    '2026-08-01T09:00:00Z', '2026-08-01T09:00:00Z'
+  )
+on conflict (id) do update
+  set locale = excluded.locale,
+      title = excluded.title,
+      summary = excluded.summary,
+      body = excluded.body,
+      needs_review = excluded.needs_review
+where (
+  public.project_translations.locale,
+  public.project_translations.title,
+  public.project_translations.summary,
+  public.project_translations.body,
+  public.project_translations.needs_review
+) is distinct from (
+  excluded.locale,
+  excluded.title,
+  excluded.summary,
+  excluded.body,
+  excluded.needs_review
+);
 
 -- ===========================================================================
 -- Team: 5 members = 1 reused base fixture + 4 new; neutral generated avatars
