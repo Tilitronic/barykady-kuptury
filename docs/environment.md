@@ -169,9 +169,13 @@ intentional, not drift:
   `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`,
   `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
-- The Supabase source is currently the wildcard `https://*.supabase.co`. It is
-  provisional until D-08 pins the hosted project origin; when it changes,
-  update **both** the meta policy and `netlify.toml` together.
+- The Supabase source is **pinned at build time** from `VITE_SUPABASE_URL`
+  (D-56): `scripts/generate-csp.mjs` rewrites the built meta policy and writes
+  `dist/spa/_headers` with the exact `https://<ref>.supabase.co` plus its
+  `wss://` sibling. `netlify.toml` keeps the wildcard only as a fallback for
+  paths/hosts that ignore `_headers`. A missing or local URL keeps the wildcard
+  with a visible `[csp]` warning; an invalid non-http(s) value fails the build.
+  `pnpm verify:deploy` fails if a real origin still ships the wildcard.
 - `frame-ancestors` only works as a header (a meta tag cannot enforce it), which
   is why it lives solely in `netlify.toml`.
 - `style-src` allows `'unsafe-inline'` because Vue/Quasar apply inline style

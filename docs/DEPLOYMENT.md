@@ -416,15 +416,23 @@ At deploy time the two value rules that matter are:
 production meta policy. Relevant to this deployment:
 
 ```text
-connect-src 'self' https://*.supabase.co https://*.googleapis.com
+# as built, with VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+connect-src 'self' https://<project-ref>.supabase.co wss://<project-ref>.supabase.co https://*.googleapis.com
 ```
+
+The exact Supabase origin is **generated at build time** (D-56): the post-build
+step rewrites the `index.html` meta policy and emits `dist/spa/_headers`; the
+`netlify.toml` wildcard is only a fallback. Verify with
+`VITE_SUPABASE_URL=https://<project-ref>.supabase.co pnpm verify:deploy`, which
+fails when a real origin still ships `*.supabase.co`.
 
 - The browser talks to the calendar adapter **same-origin**
   (`/.netlify/functions/calendar-events`), so the calendar does not need a Google
   origin in `connect-src`.
-- `https://*.supabase.co` is provisional until D-08 pins the hosted project
-  origin. If you use a custom Supabase domain, update **both** the meta policy in
-  `index.html` and the `netlify.toml` header together.
+- The Supabase origin comes from `VITE_SUPABASE_URL`; a custom Supabase domain
+  therefore needs no manual CSP edit — set the variable and rebuild. A missing
+  variable (or a localhost value) keeps the wildcard **with a build warning**, so
+  never deploy a production build whose log shows `[csp] … falling back`.
 - `https://*.googleapis.com` is for the Google import/Picker path, not for the
   calendar adapter.
 
