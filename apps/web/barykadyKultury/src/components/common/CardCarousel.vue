@@ -266,12 +266,14 @@ watch(
 
 /*
  * Phone-band bleed (< 768): the rail bleeds into the content column's own
- * side padding (PublicLayout: 1.25rem) so the 1.15-slot's cut-off next card
- * is real content at the screen edge rather than empty margin — the peek is
- * the swipe affordance. The bleed equals the shell padding (never wider),
- * so it cannot create document-level horizontal overflow (reflow gate).
- * Desktop bands keep the rail inside the section column: with 3–5 whole
- * cards visible, a bleed would only misalign the grid.
+ * side padding (PublicLayout: 1.25rem, 1rem below 480) so the 1.15-slot's
+ * cut-off next card is real content at the screen edge rather than empty
+ * margin — the peek is the swipe affordance. The bleed MUST equal the
+ * active shell padding exactly: wider would push the rail's own box past
+ * the viewport and re-introduce document-level horizontal scroll (caught by
+ * the 360 px reflow gate at the first 1.25rem/1rem mismatch). Desktop bands
+ * keep the rail inside the section column: with 3–5 whole cards visible, a
+ * bleed would only misalign the grid.
  */
 @media (max-width: 767.98px) {
   .card-carousel {
@@ -281,6 +283,12 @@ watch(
   .card-carousel__rail {
     margin-inline: calc(var(--card-carousel-bleed) * -1);
     padding-inline: var(--card-carousel-bleed);
+  }
+}
+
+@media (max-width: 480px) {
+  .card-carousel {
+    --card-carousel-bleed: 1rem;
   }
 }
 
@@ -300,8 +308,19 @@ watch(
  * because the card itself breaks text with `overflow-wrap` (ProjectCard/
  * EventCard CSS), and anything wider than the share scrolls. The rail does
  * the scrolling; the cards never compress.
+ *
+ * `position: relative` is the containment contract, not decoration: cards
+ * hide their screen-reader extras (`.event-card__sr`) with `position:
+ * absolute`. Without a positioned ancestor inside the rail, the containing
+ * block is `.q-layout` — OUTSIDE the scroll container — so an off-screen
+ * card's sr-only box never scrolls or clips with the rail: it sits at its
+ * static x far beyond the viewport and widens the whole document (the 360 px
+ * reflow gate measured exactly that: a 1 px span at x=617 → scrollWidth 618).
+ * Making the slot its own containing block keeps every absolute descendant
+ * inside the rail's scroll area, where it is clipped.
  */
 .card-carousel__list > :slotted(li) {
+  position: relative;
   flex: 0 0
     calc(
       (100% - (var(--card-carousel-slots) - 1) * var(--card-carousel-gap)) /

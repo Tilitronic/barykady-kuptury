@@ -35,7 +35,12 @@ const ALPHA_ID = "e2e00000-0000-4000-8000-000000000301";
 const BETA_ID = "e2e00000-0000-4000-8000-000000000302";
 const GAMMA_ID = "e2e00000-0000-4000-8000-000000000303";
 
-function project(id: string, slug: string, updatedAt: string): ProjectStoreRow {
+function project(
+  id: string,
+  slug: string,
+  updatedAt: string,
+  publishedAt: string
+): ProjectStoreRow {
   return {
     id,
     slug,
@@ -44,7 +49,7 @@ function project(id: string, slug: string, updatedAt: string): ProjectStoreRow {
     cover_path: null,
     start_date: null,
     end_date: null,
-    published_at: "2026-01-01T00:00:00.000Z",
+    published_at: publishedAt,
     created_at: updatedAt,
     updated_at: updatedAt
   };
@@ -68,9 +73,24 @@ function translation(
 function seedStore() {
   return createProjectStore({
     projects: [
-      project(ALPHA_ID, "e2e-alpha", "2026-01-01T00:00:00.000Z"),
-      project(BETA_ID, "e2e-beta", "2026-02-01T00:00:00.000Z"),
-      project(GAMMA_ID, "e2e-gamma", "2026-03-01T00:00:00.000Z")
+      project(
+        ALPHA_ID,
+        "e2e-alpha",
+        "2026-01-01T00:00:00.000Z",
+        "2026-01-01T00:00:00.000Z"
+      ),
+      project(
+        BETA_ID,
+        "e2e-beta",
+        "2026-02-01T00:00:00.000Z",
+        "2026-02-01T00:00:00.000Z"
+      ),
+      project(
+        GAMMA_ID,
+        "e2e-gamma",
+        "2026-03-01T00:00:00.000Z",
+        "2026-03-01T00:00:00.000Z"
+      )
     ],
     translations: [
       translation("e2e00000-0000-4000-8000-000000000311", ALPHA_ID, ALPHA),
@@ -142,11 +162,15 @@ test.describe("admin featured ordering", () => {
     await expect(items.nth(1)).toContainText(BETA);
 
     // ── Homepage reflects the admin order exactly ─────────────────────────
+    // T-050 fill rule: the two pinned projects lead in rank order, then the
+    // rail's remaining slots take the recent-published fillers (here the one
+    // un-pinned GAMMA, whose published_at is the only ordering input).
     await page.goto("/en");
     const cards = page.locator(".project-card");
-    await expect(cards).toHaveCount(2);
+    await expect(cards).toHaveCount(3);
     await expect(cards.nth(0)).toContainText(ALPHA);
     await expect(cards.nth(1)).toContainText(BETA);
+    await expect(cards.nth(2)).toContainText(GAMMA);
 
     // ── Unfeature both → recent published fallback ────────────────────────
     await page.goto("/en/admin/featured");
@@ -159,7 +183,9 @@ test.describe("admin featured ordering", () => {
 
     await page.goto("/en");
     await expect(cards).toHaveCount(3);
-    // Newest updated first: gamma (March), beta (February), alpha (January).
+    // With nothing pinned the rail falls to the recent-published fill,
+    // ordered by `start_date` (absent here) then `published_at`
+    // descending: gamma (March), beta (February), alpha (January).
     await expect(cards.nth(0)).toContainText(GAMMA);
     await expect(cards.nth(1)).toContainText(BETA);
     await expect(cards.nth(2)).toContainText(ALPHA);

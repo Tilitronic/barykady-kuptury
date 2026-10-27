@@ -221,13 +221,18 @@ test.describe("T-032 critical mobile journey matrix — 360×640", () => {
     });
 
     await page.goto("/en");
+    // T-050 fill rule: the featured region is the whole rail — pinned rows
+    // lead in rank order (FIRST rank 1, SECOND rank 2) and the third card
+    // is the recent-published filler (NOT_FEATURED, the only other
+    // published row; the draft never enters).
     const featuredRegion = page.getByRole("region", {
       name: "Featured projects"
     });
     const featured = featuredRegion.getByRole("listitem");
-    await expect(featured).toHaveCount(2);
+    await expect(featured).toHaveCount(3);
     await expect(featured.nth(0)).toContainText(FIRST_FEATURED);
     await expect(featured.nth(1)).toContainText(SECOND_FEATURED);
+    await expect(featured.nth(2)).toContainText(NOT_FEATURED);
 
     // Later registration wins: serve the unfeatured set and reload.
     await mockSupabaseRest(page, {
