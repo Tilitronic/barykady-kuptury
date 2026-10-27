@@ -10,6 +10,18 @@ import type { ServerSupabaseConfig } from "./serverSupabase";
  */
 export interface ServerEnv {
   readonly SUPABASE_URL?: string | undefined;
+  /**
+   * Preferred. Supabase's per-purpose secret key (`sb_secret_*`). The vendor
+   * retires the project-wide `anon`/`service_role` JWT keys at the end of 2026
+   * (D-56 item 4), and per-purpose keys let one function's credential be
+   * revoked without disabling every privileged function at once.
+   */
+  readonly SUPABASE_SECRET_KEY?: string | undefined;
+  /**
+   * @deprecated Legacy project-wide `service_role` JWT. Kept as a fallback so
+   * a hosted project can migrate its Netlify variables without a deploy gap.
+   * Remove once every environment sets `SUPABASE_SECRET_KEY`.
+   */
   readonly SUPABASE_SERVICE_ROLE_KEY?: string | undefined;
 }
 
@@ -22,7 +34,12 @@ export function readServerSupabaseConfig(
   env: ServerEnv
 ): ServerSupabaseConfig | null {
   const url = nonEmpty(env.SUPABASE_URL);
-  const serviceKey = nonEmpty(env.SUPABASE_SERVICE_ROLE_KEY);
-  if (url === null || serviceKey === null) return null;
-  return { url, serviceKey };
+  // New name wins; the legacy name is only a migration fallback. Both are
+  // trimmed, so a variable present-but-blank is treated as absent rather than
+  // sent to Supabase as an empty bearer token.
+  const secretKey =
+    nonEmpty(env.SUPABASE_SECRET_KEY) ??
+    nonEmpty(env.SUPABASE_SERVICE_ROLE_KEY);
+  if (url === null || secretKey === null) return null;
+  return { url, serviceKey: secretKey };
 }

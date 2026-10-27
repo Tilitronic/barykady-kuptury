@@ -186,10 +186,18 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+# WHY 12: public sign-up is disabled (D-08), so this policy governs only the
+# handful of privileged admin accounts. The realistic threat is credential
+# stuffing and phishing against those accounts, not visitor friction, so the
+# floor is set where offline cracking of a leaked hash becomes expensive while
+# still allowing a long passphrase from a password manager.
+minimum_password_length = 12
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-password_requirements = ""
+# Mixed case + digits is the strictest built-in requirement that does not force
+# symbols; symbol mandates measurably push operators toward reuse or written
+# notes (NIST SP 800-63B), which is the failure mode this project must avoid.
+password_requirements = "lower_upper_letters_digits"
 
 # Configure passkey sign-ins.
 # [auth.passkey]
@@ -283,11 +291,16 @@ max_frequency = "5s"
 # 4152127777 = "123456"
 
 # Configure logged in session timeouts.
-# [auth.sessions]
+# WHY these values: NGO admins edit content in short bursts from office or
+# shared devices, not 24/7 operations. A 12h absolute cap plus a 4h idle
+# timeout bounds the useful life of a stolen refresh token while staying inside
+# one normal working day. `jwt_expiry` remains 1h above, so the access token is
+# short-lived regardless of the session ceiling.
+[auth.sessions]
 # Force log out after the specified duration.
-# timebox = "24h"
+timebox = "12h"
 # Force log out if the user has been inactive longer than the specified duration.
-# inactivity_timeout = "8h"
+inactivity_timeout = "4h"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
@@ -313,11 +326,18 @@ auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
+# TOTP is the one second factor the project can enable without a new SMS
+# vendor contract or WebAuthn relying-party DNS/HTTPS setup. ENABLING THESE
+# FLAGS IS NOT ENFORCEMENT: they only let an admin enrol. A signed-in admin
+# with no factor still reaches the API. Enforcing `amr` in RLS/RPCs and
+# `verifyAdminToken` is a deliberate follow-up (D-56 item 1) — shipping it now
+# would lock out every already-provisioned admin and the local/demo fixtures.
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
+# Off: SMS costs per message and the project has no SMS provider account.
 [auth.mfa.phone]
 enroll_enabled = false
 verify_enabled = false
@@ -326,6 +346,7 @@ template = "Your code is {{ .Code }}"
 max_frequency = "5s"
 
 # Configure MFA via WebAuthn
+# Off: WebAuthn needs a relying-party ID/origin the project does not own yet.
 # [auth.mfa.web_authn]
 # enroll_enabled = true
 # verify_enabled = true

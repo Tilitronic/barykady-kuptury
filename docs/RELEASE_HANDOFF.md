@@ -145,9 +145,15 @@ empty). Author real About/team/documents/projects and the contact
    `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`; apply migrations with
    `supabase db push` (or the CI migration job). Do **not** apply
    `supabase/seed.sql` / `seed.demo.sql`.
-3. **Provision the first admin.** Use the T-046 Appendix runbook:
-   `app_metadata.role = 'admin'` (root) or scoped editors with
-   `app_metadata.scopes`. Deliver the set-password link out-of-band.
+3. **Provision the first admin and harden admin auth.** Use the T-046 Appendix
+   runbook: `app_metadata.role = 'admin'` (root) or scoped editors with
+   `app_metadata.scopes`. Deliver the set-password link out-of-band. Then apply
+   the **hosted** auth settings — password minimum 12 with lower/upper/digit
+   requirements, TOTP MFA enabled, 12 h session timebox and 4 h inactivity
+   timeout — and enrol every admin in TOTP, per
+   [`DEPLOYMENT.md` §2.4–§2.5](./DEPLOYMENT.md#24-auth-settings). `config.toml`
+   is only the local contract and is not pushed by `db push`. Enrolment is not
+   enforcement: `amr` enforcement remains a deliberate follow-up (D-56 item 1).
 4. **Calendar.** Create a dedicated **public** calendar and an API key
    restricted to the Calendar API, then set `GOOGLE_CALENDAR_ID` +
    `GOOGLE_CALENDAR_API_KEY` in Netlify

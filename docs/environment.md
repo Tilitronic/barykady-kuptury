@@ -50,12 +50,15 @@ untracked local shell); **never** in `apps/web/barykadyKultury/.env.local`.
 
 ### Supabase (functions)
 
-| Variable | Used by |
-|---|---|
-| `SUPABASE_URL` | `readServerSupabaseConfig` (`src/features/import/serverEnv.ts`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | same — bypasses RLS; master credential |
+| Variable | Used by | Notes |
+|---|---|---|
+| `SUPABASE_URL` | `readServerSupabaseConfig` (`src/features/import/serverEnv.ts`) | |
+| `SUPABASE_SECRET_KEY` | same — bypasses RLS; master credential | **Preferred.** Per-purpose `sb_secret_*` key. Never `VITE_*`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | same — bypasses RLS; master credential | **Deprecated.** Legacy project-wide `service_role` JWT, kept only as a migration fallback. Supabase retires these keys at the end of 2026 (D-56 item 4). |
 
-Functions fail closed when either name is missing. There is no `VITE_*`
+`readServerSupabaseConfig` prefers `SUPABASE_SECRET_KEY` and falls back to the
+legacy `SUPABASE_SERVICE_ROLE_KEY`; the new name wins when both are set.
+Functions fail closed when neither key name is present. There is no `VITE_*`
 fallback (T-042 review fix, D-41).
 
 ### Google Calendar (read-only)
@@ -212,8 +215,10 @@ proves an unknown function path is a JSON 404, never `index.html`.
 ## 6. Secret-handling rules (summary)
 
 1. No secret in client code, `VITE_*`, or `netlify.toml`.
-2. The service-role key is read only inside functions and never written to
-   `.env.local` (T-037 also keeps it out of the demo environment file).
+2. The server key (`SUPABASE_SECRET_KEY`, or the deprecated
+   `SUPABASE_SERVICE_ROLE_KEY` during migration) is read only inside functions
+   and never written to `.env.local` (T-037 also keeps it out of the demo
+   environment file).
 3. Rotate `GOOGLE_TOKEN_ENCRYPTION_KEY` only with a plan for reconnecting every
    stored Google account.
 4. If a value leaks, rotate it at the provider — removing it from git history is

@@ -151,6 +151,11 @@ than creating it manually.
 
 ### 2.4 Auth settings
 
+`supabase/config.toml` is the **local** stack contract. It is not pushed to the
+hosted project by `supabase db push`, so every auth setting below must be set
+again in the hosted dashboard. Local values take effect on the next
+`supabase start`; hosted values take effect when you save them.
+
 In the hosted project:
 
 1. **Authentication → Providers → Email:** keep the email provider **enabled**.
@@ -160,6 +165,27 @@ In the hosted project:
 4. Add the production origin to the allowed redirect URLs. Add
    `http://127.0.0.1:9000` only if local auth testing is needed.
 5. Keep anonymous sign-ins disabled.
+6. **Password policy:** set the minimum length to **12** and require lower
+   case, upper case and digits. The repository contract is
+   `minimum_password_length = 12` and
+   `password_requirements = "lower_upper_letters_digits"`. Only admin accounts
+   exist, so this is the account-takeover control, not visitor friction.
+7. **MFA:** enable **TOTP** enrollment and verification under
+   **Authentication → Multi-Factor Authentication**. Leave phone MFA off (no SMS
+   provider contract) and WebAuthn/passkeys off (the project has no
+   relying-party domain configured).
+8. **Sessions:** set the timebox to **12 hours** and the inactivity timeout to
+   **4 hours** (**Authentication → Sessions** / **Session settings**, depending
+   on dashboard version). Keep the JWT expiry at **3600 seconds** and refresh
+   token rotation on.
+
+**MFA enrollment is not enforcement.** Enabling TOTP only lets an admin enrol;
+it does not block a password-only session yet. Requiring `amr` in RLS, the admin
+RPCs and `verifyAdminToken` is a deliberate follow-up (D-56 item 1). Shipping
+that enforcement in the same change would lock out every already-provisioned
+admin and the local/demo fixtures, so enrolment comes first. Until enforcement
+lands, enrolling every admin is an **operator checklist item**, not a technical
+guarantee.
 
 **Do not "fix" sign-up by disabling `[auth.email] enable_signup` in
 `supabase/config.toml`.** The Supabase CLI maps that key onto
@@ -187,6 +213,11 @@ AUTH=(
   -H "Content-Type: application/json"
 )
 ```
+
+> This snippet uses the legacy variable name because it predates the per-purpose
+> key migration. `SUPABASE_SECRET_KEY` is the preferred server name going
+> forward (§3.4); use whichever value the hosted project issues today, and never
+> commit it.
 
 Create a **root** administrator. The canonical root claim is
 `app_metadata.role = "admin"` (D-17); root does not need scopes.
@@ -231,6 +262,29 @@ Expected root metadata: `{"role":"admin","scopes":[]}`. Provision a **second
 root** before launch; a single root is a release-readiness risk (T-046 Appendix
 D). Never edit `app_metadata` from a user session or the dashboard's
 user-editable metadata form.
+
+**Enrol every admin in TOTP before launch.** Enrolment is per user and happens
+from that user's own authenticated session; the Admin API cannot enrol a factor
+on someone else's behalf, the dashboard has no "enrol this user" button, and this
+release ships no in-app enrolment screen. The operator path is the Auth factor
+endpoints, authenticated with the user's access token and the **publishable**
+key (never the secret key):
+
+1. Sign in as the admin with the publishable key to obtain an access token.
+2. `POST $SUPABASE_URL/auth/v1/factors` with
+   `{"factor_type":"totp","friendly_name":"<device label>"}` and
+   `Authorization: Bearer <user-access-token>`. Add the returned TOTP secret/URI
+   to the authenticator app and store the recovery path per the organisation's
+   policy; do not paste the secret into a ticket.
+3. `POST $SUPABASE_URL/auth/v1/factors/<factor-id>/challenge`, then
+   `POST $SUPABASE_URL/auth/v1/factors/<factor-id>/verify` with the challenge ID
+   and the 6-digit code.
+
+Repeat for every root and scoped editor. An admin without a verified factor is
+still able to sign in until the `amr` enforcement follow-up lands (§2.4), so
+track this as an explicit launch checklist item rather than assuming MFA
+enabled globally means MFA required globally. A first-party enrolment screen is
+follow-up UI work and is intentionally out of this change.
 
 ### 2.6 Generate and commit database types
 
@@ -309,6 +363,36 @@ Do not duplicate the inventory here. The owner is
   functions; the Google Calendar pair is required by the calendar adapter; the
   Google Drive/import set is required only if import/sync is enabled.
 - **Never** create a `VITE_` alias for a server-only name.
+
+#### Supabase secret key: migration and rotation
+
+`readServerSupabaseConfig` prefers `SUPABASE_SECRET_KEY` (the new per-purpose
+`sb_secret_*` key) and falls back to the legacy `SUPABASE_SERVICE_ROLE_KEY`
+during migration. Supabase retires the legacy project-wide `service_role` keys
+at the end of 2026 (D-56 item 4). Both names are server-only: never in a
+`VITE_*` variable, `.env.local`, `netlify.toml`, a ticket, or a log.
+
+Migrate without a deploy gap:
+
+1. **Supabase dashboard → Project Settings → API keys:** create a new secret
+   key, store it in the password manager, and note when it was created.
+2. **Netlify → Site configuration → Environment variables:** add
+   `SUPABASE_SECRET_KEY` in the **Production** scope (and any other scope that
+   has a Supabase project), leaving the legacy
+   `SUPABASE_SERVICE_ROLE_KEY` in place.
+3. **Redeploy.** Netlify reads environment variables at deploy time, so a
+   running site does not pick up the new value until the next deploy.
+4. Verify the privileged functions (`/api/content-check`, a signed original
+   download, and the import/sync paths) still succeed. The new key wins when
+   both are present.
+5. Remove `SUPABASE_SERVICE_ROLE_KEY` from Netlify and redeploy. Revoke the old
+   `service_role` key only after every consumer outside this repository is
+   migrated.
+
+Rotate on a schedule or suspected exposure with the same shape: create the new
+key, add it alongside, deploy, verify, remove the old value, redeploy, then
+revoke the old key. Provider-side revocation — not git history — is what makes
+a leaked value inert (§6.3).
 
 Set the three browser-safe names from [`environment.md`](./environment.md) §1.
 At deploy time the two value rules that matter are:
