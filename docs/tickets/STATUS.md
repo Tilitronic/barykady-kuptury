@@ -52,6 +52,15 @@ Updated by the orchestrator at every state change. `done` requires an independen
 | T-043 | Social links (Facebook, Instagram, Telegram) in header, footer and contact | 11 | done | @designer + live smoke | 400a884 | 2026-10-21 |
 | T-044 | Post-review remediation: security, performance, readability | 11 | done | security/performance/readability reviews + remediation | 93065fa | 2026-10-21 |
 | T-049 | Quasar-first UI consolidation: `Bk*` seam, SCSS-only styling gate, component migration (D-43…D-53) | 17 | done | @reviewer (rev-1, rev-2 closure: no residual findings) | 286cf0d…3448b4f | 2026-10-27 |
+| T-050 | Security hardening after ana004 (auth policy, CSP pin, audit trail, secret naming; D-55 refuses the admin-SPA split) | 17 | done (operator actions outstanding) | @analyzer (ana004) | 6db3c06…c74e7e6 | 2026-10-27 |
+
+**Session 17 — owner-driven UI/data batch (2026-10-27):**
+
+- Projects page now uses the shared About rail layout, one flat list, pinned projects first (visible `Pinned`), then newest by `start_date`/`published_at`; TOC lists every project; legacy `#featured`/`#all` deep links preserved (`456c119`, D-57).
+- Project attachments: `project_attachments` + RLS + atomic RPC + data modules (`c6da501`), public section hidden when empty and an admin label/link editor that saves after the project exists (`df8365c`).
+- Footer carries a quiet admin sign-in link (`0cba20f`); `pnpm dev` now starts the mocked calendar (`ad1ef7a`); demo seed holds 14 projects with idempotency proof (`df68b56`).
+- Deployment + Google Calendar runbooks (`13e1919`, `4172bca`); security hardening in T-050.
+- **Open owner decision:** PRD §6 still lists publication admin as MVP while D-54 parks it for the next release.
 
 **Release scope changes (2026-10-26):**
 
