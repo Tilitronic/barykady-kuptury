@@ -1,13 +1,13 @@
 import { flushPromises } from "@vue/test-utils";
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
+import { Quasar } from "quasar";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 
 import AppHeader from "@/components/navigation/AppHeader.vue";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
-import { Quasar } from "quasar";
 
 /**
  * T-044 — the brand link navigates through RouterLink alone.
@@ -25,8 +25,10 @@ async function mountHeader(locale: "en" | "pl" | "uk" = "en") {
   await router.isReady();
 
   const wrapper = mount(AppHeader, {
-    global: { // Quasar is installed app-wide; AppHeader renders the seam theme switch (QToggle).
-      plugins: [Quasar, createPinia(), createTestI18n(locale), router] },
+    global: {
+      // Quasar is installed app-wide; AppHeader renders the seam theme switch (QToggle).
+      plugins: [Quasar, createPinia(), createTestI18n(locale), router]
+    },
     attachTo: document.body
   });
   await flushPromises();

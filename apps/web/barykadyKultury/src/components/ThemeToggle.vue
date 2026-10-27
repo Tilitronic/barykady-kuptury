@@ -69,6 +69,19 @@ function onToggle(value: boolean): void {
   color: var(--color-text);
 }
 
+/*
+  Why a box-shadow ring instead of the site's `.focus-ring` outline: Quasar's
+  QToggle root carries `.no-outline` (`outline: 0 !important`), which defeats
+  `.focus-ring:focus-visible` no matter the specificity. A ring on the same
+  element restores the keyboard indicator with the same brand focus token and
+  ≥3:1 contrast in both themes (WCAG 2.4.11) without entering an !important
+  arms race. The radius follows the switch track's corner.
+*/
+.theme-toggle:focus-visible {
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
 .theme-toggle :deep(.q-toggle__label) {
   font-weight: 500;
   white-space: nowrap;
