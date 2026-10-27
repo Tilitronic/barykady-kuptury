@@ -75,7 +75,7 @@ barykadyKultury/                  # git repository root
 ├── apps/web/barykadyKultury/     # the single Quasar app (pnpm workspace + lockfile live here)
 ├── docs/                         # product, architecture, design, testing, tickets
 ├── NGOinfoSources/               # brandbook, regulations, logo, legal identifiers
-├── netlify.toml                  # base = apps/web/barykadyKultury, publish = dist/spa
+├── netlify.toml                  # base = ".", publish = apps/web/barykadyKultury/dist/spa
 ├── package.json                  # root scripts delegating into the app
 └── AGENTS.md
 ```

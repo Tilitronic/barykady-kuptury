@@ -148,8 +148,9 @@ empty). Author real About/team/documents/projects and the contact
 3. **Provision the first admin.** Use the T-046 Appendix runbook:
    `app_metadata.role = 'admin'` (root) or scoped editors with
    `app_metadata.scopes`. Deliver the set-password link out-of-band.
-4. **Calendar.** Create a dedicated **public** calendar, create a read-only API
-   key, and set `GOOGLE_CALENDAR_ID` + `GOOGLE_CALENDAR_API_KEY` in Netlify
+4. **Calendar.** Create a dedicated **public** calendar and an API key
+   restricted to the Calendar API, then set `GOOGLE_CALENDAR_ID` +
+   `GOOGLE_CALENDAR_API_KEY` in Netlify
    (server scope only). Never point at a private calendar.
 5. **Netlify.** Create the site from the repo root (`netlify.toml` is
    authoritative), set `VITE_SITE_URL` to the production origin, add the
