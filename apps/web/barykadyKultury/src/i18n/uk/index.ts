@@ -20,6 +20,11 @@ const uk: MessageSchema = {
     onThisPage: "На цій сторінці"
   },
   /** Пошук у шапці (T-039, D-26). */
+  /** Previous/next controls shared by the homepage carousels. */
+  carousel: {
+    previous: "Попередній елемент",
+    next: "Наступний елемент"
+  },
   search: {
     trigger: "Пошук по сайту",
     /** Коротка мітка tooltipa (ланка хедера). */
@@ -312,6 +317,8 @@ const uk: MessageSchema = {
       "Цей список публікується з календаря подій організації. Маєте питання щодо події?",
     empty: "Наразі майбутніх подій немає. Загляньте до нас пізніше.",
     calendarUnavailable: "Календар подій тимчасово недоступний.",
+    /** Opens a prefilled Google Calendar entry for this event. */
+    addToCalendar: "Додати до календаря",
     retry: "Спробувати ще раз",
     contactFallback: "Зв'яжіться з нами щодо подій",
     loaded: "Майбутні події: {count}.",
@@ -327,6 +334,12 @@ const uk: MessageSchema = {
     description: "Проєкти організації Barykady Kultury.",
     empty: "Наразі немає доступних проєктів.",
     featured: "Виділені",
+    /** Visible badge on projects pinned by the admin (featured_rank). */
+    pinned: "Закріплено",
+    /** Project attachments — Google Drive links. Hidden when empty. */
+    attachments: {
+      title: "Вкладення"
+    },
     all: "Усі проєкти",
     detail: {
       back: "Назад до проєктів"
@@ -384,6 +397,16 @@ const uk: MessageSchema = {
         endDate: "Дата завершення",
         cover: "Обкладинка",
         coverHint: "PNG, JPEG або WebP. Необов’язково.",
+        /** Project attachments editor: label + Google Drive link. */
+        attachmentsTitle: "Вкладення",
+        attachmentsHint:
+          "Посилання на документ Google Drive. Приймаються лише https-посилання.",
+        attachmentLabel: "Назва",
+        attachmentUrl: "Посилання",
+        addAttachment: "Додати вкладення",
+        removeAttachment: "Видалити вкладення",
+        attachmentInvalid: "Введіть коректне https-посилання.",
+        attachmentsEmpty: "Вкладень ще немає.",
         coverChoose: "Вибрати зображення",
         coverSelected: "Вибрано: {name}",
         coverCurrent:

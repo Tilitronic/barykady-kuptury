@@ -30,6 +30,11 @@ const en = {
    * debounced Postgres/calendar content. All dialog chrome lives here —
    * the search data layer ships machine codes only.
    */
+  /** Previous/next controls shared by the homepage carousels. */
+  carousel: {
+    previous: "Previous item",
+    next: "Next item"
+  },
   search: {
     trigger: "Search the site",
     /** Short label for the title attr + hover/focus tooltip (header lane). */
@@ -390,6 +395,8 @@ const en = {
     empty: "No upcoming events right now — check back soon.",
     /** Calendar adapter failure — the rest of the page stays usable. */
     calendarUnavailable: "The event calendar is temporarily unavailable.",
+    /** Opens a prefilled Google Calendar entry for this event. */
+    addToCalendar: "Add to calendar",
     retry: "Try again",
     /** Fallback destination while the calendar is down (PRD §5). */
     contactFallback: "Contact us about upcoming events",
@@ -418,6 +425,12 @@ const en = {
     empty: "No projects are available yet.",
     /** T-039 area-page sections (TOC labels + headings). */
     featured: "Featured",
+    /** Visible badge on projects pinned by the admin (featured_rank). */
+    pinned: "Pinned",
+    /** Project attachments — Google Drive links. Hidden when empty. */
+    attachments: {
+      title: "Attachments"
+    },
     all: "All projects",
     detail: {
       back: "Back to projects"
@@ -491,6 +504,16 @@ const en = {
         endDate: "End date",
         cover: "Cover image",
         coverHint: "PNG, JPEG or WebP. Optional.",
+        /** Project attachments editor: label + Google Drive link. */
+        attachmentsTitle: "Attachments",
+        attachmentsHint:
+          "Link to a Google Drive document. Only https links are accepted.",
+        attachmentLabel: "Label",
+        attachmentUrl: "Link",
+        addAttachment: "Add attachment",
+        removeAttachment: "Remove attachment",
+        attachmentInvalid: "Enter a valid https link.",
+        attachmentsEmpty: "No attachments yet.",
         coverChoose: "Choose an image",
         coverSelected: "Selected: {name}",
         coverCurrent:

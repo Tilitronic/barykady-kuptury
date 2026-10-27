@@ -20,6 +20,11 @@ const pl: MessageSchema = {
     onThisPage: "Na tej stronie"
   },
   /** Wyszukiwanie w nagłówku (T-039, D-26). */
+  /** Previous/next controls shared by the homepage carousels. */
+  carousel: {
+    previous: "Poprzedni element",
+    next: "Następny element"
+  },
   search: {
     trigger: "Szukaj w serwisie",
     /** Krótka etykieta tooltipa (pass nagłówka). */
@@ -319,6 +324,8 @@ const pl: MessageSchema = {
       "Ta lista pochodzi z kalendarza wydarzeń organizacji. Masz pytanie o wydarzenie?",
     empty: "Brak nadchodzących wydarzeń. Zapraszamy ponownie wkrótce.",
     calendarUnavailable: "Kalendarz wydarzeń jest czasowo niedostępny.",
+    /** Opens a prefilled Google Calendar entry for this event. */
+    addToCalendar: "Dodaj do kalendarza",
     retry: "Spróbuj ponownie",
     contactFallback: "Skontaktuj się z nami w sprawie wydarzeń",
     loaded: "Nadchodzące wydarzenia: {count}.",
@@ -334,6 +341,12 @@ const pl: MessageSchema = {
     description: "Projekty realizowane przez stowarzyszenie Barykady Kultury.",
     empty: "Brak dostępnych projektów.",
     featured: "Wyróżnione",
+    /** Visible badge on projects pinned by the admin (featured_rank). */
+    pinned: "Przypięty",
+    /** Project attachments — Google Drive links. Hidden when empty. */
+    attachments: {
+      title: "Załączniki"
+    },
     all: "Wszystkie projekty",
     detail: {
       back: "Powrót do projektów"
@@ -392,6 +405,16 @@ const pl: MessageSchema = {
         endDate: "Data zakończenia",
         cover: "Obraz okładki",
         coverHint: "PNG, JPEG lub WebP. Opcjonalny.",
+        /** Project attachments editor: label + Google Drive link. */
+        attachmentsTitle: "Załączniki",
+        attachmentsHint:
+          "Link do dokumentu Google Drive. Akceptowane są tylko adresy https.",
+        attachmentLabel: "Etykieta",
+        attachmentUrl: "Link",
+        addAttachment: "Dodaj załącznik",
+        removeAttachment: "Usuń załącznik",
+        attachmentInvalid: "Podaj prawidłowy link https.",
+        attachmentsEmpty: "Brak załączników.",
         coverChoose: "Wybierz obraz",
         coverSelected: "Wybrano: {name}",
         coverCurrent:
