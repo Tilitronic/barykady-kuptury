@@ -143,7 +143,9 @@ test.describe("site search", () => {
     await typeQuery(page, "sample");
     const content = page.getByTestId("search-section-content");
     await expect(content.getByText("Sample Community Workshop")).toBeVisible();
-    await expect(content.getByText("Annual Cultural Report")).toHaveCount(0);
+    await expect(
+      content.getByText("Regulations of the Ordinary Association")
+    ).toHaveCount(0);
 
     // Events page → Events chip: calendar rows only, no RPC kinds needed.
     await page.goto("/en/events");
@@ -172,11 +174,11 @@ test.describe("site search", () => {
       "false"
     );
 
-    await typeQuery(page, "report");
+    await typeQuery(page, "regulations");
     await expect(
       page
         .getByTestId("search-section-content")
-        .getByText("Annual Cultural Report")
+        .getByText("Regulations of the Ordinary Association")
     ).toBeVisible();
   });
 
