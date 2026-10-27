@@ -204,7 +204,8 @@ const uk: MessageSchema = {
   footer: {
     nav: "Навігація підвалу",
     privacyPolicy: "Політика конфіденційності",
-    socialNav: "Соціальні мережі"
+    socialNav: "Соціальні мережі",
+    adminLogin: "Вхід для адміністратора"
   },
   /**
    * T-043 — localized accessible/visible names for social platforms. Brand

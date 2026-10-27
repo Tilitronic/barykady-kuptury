@@ -210,7 +210,8 @@ const pl: MessageSchema = {
   footer: {
     nav: "Nawigacja stopki",
     privacyPolicy: "Polityka prywatności",
-    socialNav: "Media społecznościowe"
+    socialNav: "Media społecznościowe",
+    adminLogin: "Logowanie administratora"
   },
   /**
    * T-043 — localized accessible/visible names for social platforms. Brand

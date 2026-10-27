@@ -237,7 +237,12 @@ const en = {
     /** Privacy policy link text — only rendered when privacyUrl is configured. */
     privacyPolicy: "Privacy policy",
     /** Accessible label for the social media links list. */
-    socialNav: "Social media"
+    socialNav: "Social media",
+    /**
+     * Quiet admin entry point in the footer baseline. Deliberately not a
+     * public CTA — the admin guard redirects anonymous visitors to sign-in.
+     */
+    adminLogin: "Admin sign-in"
   },
   /**
    * T-043 — localized accessible/visible names for social platforms. Brand

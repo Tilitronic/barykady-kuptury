@@ -86,6 +86,20 @@
           {{ t("footer.privacyPolicy") }}</a
         >
       </template>
+      <template v-if="hasLegalLine">
+        <span class="app-footer__legal-sep" aria-hidden="true">·</span>
+      </template>
+      <!--
+        Deliberately quiet admin entry point. This is a staff utility, not a
+        public CTA, so it lives in the baseline row at muted emphasis instead
+        of competing with the brand, navigation and support links. It targets
+        the admin subtree root (`/<locale>/admin`); the admin guard decides the
+        destination — anonymous visitors are redirected to the sign-in page —
+        so no `/sign-in` path is hard-coded here.
+      -->
+      <RouterLink :to="adminHref" class="app-footer__admin-link focus-ring">
+        {{ t("footer.adminLogin") }}
+      </RouterLink>
     </div>
   </div>
 </template>
@@ -129,6 +143,22 @@ const currentLocale = computed(() => {
  * static parity shape (identical markup when every flag is visible).
  */
 const config = useOrganizationConfig(currentLocale);
+
+/**
+ * Admin entry point. `/admin` is the stable parent declared in
+ * `router/routes.ts`; its guard sends anonymous visitors to sign-in (and
+ * preserves the intended destination), so linking to `/sign-in` directly
+ * would duplicate guard policy in the footer.
+ */
+const adminHref = computed(() => `/${currentLocale.value}/admin`);
+
+/** Drives the separator before the always-rendered admin link. */
+const hasLegalLine = computed(() => {
+  const org = config.value;
+  return Boolean(
+    org.name || org.seat || org.nip || org.regon || org.privacyUrl
+  );
+});
 
 /**
  * Only the three channels this block actually renders count. Office hours and
@@ -253,6 +283,25 @@ function isActivePage(item: NavItem): boolean {
 }
 
 .app-footer__privacy-link {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+/* Admin entry point — muted until hover/focus so it reads as a utility, not a
+   CTA. min-* keeps the pointer target at least 24×24 CSS px (WCAG 2.5.8)
+   without changing the legal row's flow at 320 px. */
+.app-footer__admin-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  min-width: 1.5rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--motion-duration);
+}
+
+.app-footer__admin-link:hover,
+.app-footer__admin-link:focus-visible {
   color: var(--color-link);
   text-decoration: underline;
 }
