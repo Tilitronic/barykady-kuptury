@@ -295,11 +295,6 @@ begin
           raise exception 'invalid email address for %', p_key
             using errcode = '22023';
         end if;
-      when 'org.privacy_url' then
-        if not public.is_valid_public_url_v1(v_entry.value) then
-          raise exception 'invalid URL for %', p_key
-            using errcode = '22023';
-        end if;
       else
         if p_key like 'social.%'
            and not public.is_valid_public_url_v1(v_entry.value) then
@@ -385,7 +380,6 @@ begin
          'org.seat',
          'org.nip',
          'org.regon',
-         'org.privacy_url',
          'contact.email',
          'contact.phone',
          'contact.address',

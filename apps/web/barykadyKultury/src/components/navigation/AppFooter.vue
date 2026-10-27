@@ -40,10 +40,11 @@
 
       <!--
         Contact block — D-04 OPEN.
-        Renders only when at least one contact field is non-empty.
-        No invented data is ever displayed here.
+        No invented data is ever displayed here. The owner removed the
+        under-ruler legal row (2026-10-28), so the verified NIP/REGON rows and
+        the quiet admin entry live with the contact facts now.
       -->
-      <address v-if="hasContactData" class="app-footer__contact">
+      <address class="app-footer__contact">
         <a
           v-if="config.contact.email"
           :href="mailtoHref(config.contact.email)"
@@ -53,53 +54,28 @@
         </a>
         <span v-if="config.contact.phone">{{ config.contact.phone }}</span>
         <span v-if="config.contact.address">{{ config.contact.address }}</span>
+        <!-- Owner removed the privacy-policy link on 2026-10-28; do not restore it. -->
+        <span v-if="config.nip" class="app-footer__contact-id"
+          >NIP&nbsp;{{ config.nip }}</span
+        >
+        <span v-if="config.regon" class="app-footer__contact-id"
+          >REGON&nbsp;{{ config.regon }}</span
+        >
+        <!--
+          Deliberately quiet admin entry point. This is a staff utility, not a
+          public CTA, so it keeps muted emphasis instead of competing with the
+          brand, navigation and support links. It targets the admin subtree
+          root (`/<locale>/admin`); the admin guard decides the destination —
+          anonymous visitors are redirected to the sign-in page — so no
+          `/sign-in` path is hard-coded here.
+        -->
+        <RouterLink :to="adminHref" class="app-footer__admin-link focus-ring">
+          {{ t("footer.adminLogin") }}
+        </RouterLink>
       </address>
 
       <!-- Social links — D-05/T-048: SocialLinks renders nothing when empty -->
       <SocialLinks :links="config.socialLinks" />
-    </div>
-
-    <!-- Legal line: only verified identifiers (D-13, govIds.txt) -->
-    <div class="app-footer__legal">
-      <span v-if="config.name || config.seat" class="app-footer__legal-name">
-        <template v-if="config.name && config.seat">
-          {{ config.name }},&nbsp;{{ config.seat }}
-        </template>
-        <template v-else>{{ config.name || config.seat }}</template>
-      </span>
-      <template v-if="config.nip || config.regon">
-        <span class="app-footer__legal-sep" aria-hidden="true">·</span>
-        <span class="app-footer__legal-ids">
-          <span v-if="config.nip">NIP&nbsp;{{ config.nip }}</span>
-          <span v-if="config.nip && config.regon" aria-hidden="true"
-            >&nbsp;/&nbsp;</span
-          >
-          <span v-if="config.regon">REGON&nbsp;{{ config.regon }}</span>
-        </span>
-      </template>
-      <template v-if="config.privacyUrl">
-        <span class="app-footer__legal-sep" aria-hidden="true">·</span>
-        <a
-          :href="config.privacyUrl"
-          class="app-footer__privacy-link focus-ring"
-        >
-          {{ t("footer.privacyPolicy") }}</a
-        >
-      </template>
-      <template v-if="hasLegalLine">
-        <span class="app-footer__legal-sep" aria-hidden="true">·</span>
-      </template>
-      <!--
-        Deliberately quiet admin entry point. This is a staff utility, not a
-        public CTA, so it lives in the baseline row at muted emphasis instead
-        of competing with the brand, navigation and support links. It targets
-        the admin subtree root (`/<locale>/admin`); the admin guard decides the
-        destination — anonymous visitors are redirected to the sign-in page —
-        so no `/sign-in` path is hard-coded here.
-      -->
-      <RouterLink :to="adminHref" class="app-footer__admin-link focus-ring">
-        {{ t("footer.adminLogin") }}
-      </RouterLink>
     </div>
   </div>
 </template>
@@ -121,11 +97,12 @@ import { mailtoHref } from "@/shared/links";
  *
  * Footer landmark (role="contentinfo") with:
  *   - navigation column (mirrors main nav),
- *   - contact block hidden until D-04 supplies data,
- *   - social links rendered only when D-05 supplies URLs (SocialLinks handles this),
- *   - legal line with only verified identifiers from the config.
+ *   - contact block with verified contact facts, NIP/REGON and the admin entry,
+ *   - social links rendered only when D-05 supplies URLs (SocialLinks handles this).
  *
  * No invented data is ever rendered. Missing fields = missing UI elements.
+ * The owner deleted the under-ruler legal row (and its privacy link) on
+ * 2026-10-28; see the contact block comment before reintroducing one.
  */
 
 const { t } = useI18n();
@@ -151,28 +128,6 @@ const config = useOrganizationConfig(currentLocale);
  * would duplicate guard policy in the footer.
  */
 const adminHref = computed(() => `/${currentLocale.value}/admin`);
-
-/** Drives the separator before the always-rendered admin link. */
-const hasLegalLine = computed(() => {
-  const org = config.value;
-  return Boolean(
-    org.name || org.seat || org.nip || org.regon || org.privacyUrl
-  );
-});
-
-/**
- * Only the three channels this block actually renders count. Office hours and
- * paper mail are contact facts too, but they live on the Contact page — an
- * empty <address> in the footer would be a rendering bug, not "visible".
- */
-const hasContactData = computed(() => {
-  const contact = config.value.contact;
-  return (
-    contact.email.trim().length > 0 ||
-    contact.phone.trim().length > 0 ||
-    contact.address.trim().length > 0
-  );
-});
 
 function isActivePage(item: NavItem): boolean {
   const name = String(route.name ?? "");
@@ -263,33 +218,10 @@ function isActivePage(item: NavItem): boolean {
   text-decoration: underline;
 }
 
-/* ── Legal line ──────────────────────────────────────────────────────────── */
-
-.app-footer__legal {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-}
-
-.app-footer__legal-sep {
-  color: var(--color-border);
-}
-
-.app-footer__privacy-link {
-  color: var(--color-link);
-  text-decoration: underline;
-}
-
-/* Admin entry point — muted until hover/focus so it reads as a utility, not a
-   CTA. min-* keeps the pointer target at least 24×24 CSS px (WCAG 2.5.8)
-   without changing the legal row's flow at 320 px. */
+/* ── Admin entry point ───────────────────────────────────────────────────── */
+/* Muted until hover/focus so it reads as a utility, not a CTA. min-* keeps
+   the pointer target at least 24×24 CSS px (WCAG 2.5.8). It lives in the
+   contact <address> column since the owner removed the legal row (2026-10-28). */
 .app-footer__admin-link {
   display: inline-flex;
   align-items: center;

@@ -71,7 +71,6 @@ describe("setting definitions", () => {
       "org.seat",
       "org.nip",
       "org.regon",
-      "org.privacy_url",
       "contact.email",
       "contact.phone",
       "contact.address",
@@ -169,7 +168,6 @@ describe("resolveOrganizationSettings — seed parity and visibility", () => {
       paperMailAddress: ""
     });
     expect(resolved.socialLinks).toEqual(organization.socialLinks);
-    expect(resolved.privacyUrl).toBe("");
   });
 
   it("treats an authoritative empty result as everything hidden", () => {

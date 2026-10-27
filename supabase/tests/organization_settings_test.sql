@@ -519,7 +519,7 @@ select throws_ok(
 select lives_ok(
   $sql$
     select public.save_settings_v1(
-      '[{"key":"org.privacy_url","value":{"en":"https://example.test/privacy"},"visible":true}]'::jsonb
+      '[{"key":"social.facebook","value":{"en":"https://example.test/page"},"visible":true}]'::jsonb
     )
   $sql$,
   'an absolute http(s) URL is accepted at the DB boundary'
@@ -528,7 +528,7 @@ select lives_ok(
 select throws_ok(
   $sql$
     select public.save_settings_v1(
-      '[{"key":"org.privacy_url","value":{"en":"javascript:alert(1)"},"visible":true}]'::jsonb
+      '[{"key":"social.facebook","value":{"en":"javascript:alert(1)"},"visible":true}]'::jsonb
     )
   $sql$,
   '22023',

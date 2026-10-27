@@ -49,7 +49,6 @@ export interface ResolvedOrganization {
   readonly seat: string;
   readonly nip: string | null;
   readonly regon: string | null;
-  readonly privacyUrl: string;
   readonly contact: ResolvedContactDetails;
   readonly socialLinks: readonly SocialLink[];
 }
@@ -154,7 +153,6 @@ export function resolveOrganizationSettings(
     seat: read(definition("org.seat")),
     nip: nip === "" ? null : nip,
     regon: regon === "" ? null : regon,
-    privacyUrl: read(definition("org.privacy_url")),
     contact: {
       email: read(definition("contact.email")),
       phone: read(definition("contact.phone")),
@@ -180,7 +178,6 @@ export const EMPTY_RESOLVED_ORGANIZATION: ResolvedOrganization = {
   seat: "",
   nip: null,
   regon: null,
-  privacyUrl: "",
   contact: EMPTY_CONTACT,
   socialLinks: []
 };

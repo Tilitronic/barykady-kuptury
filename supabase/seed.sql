@@ -601,7 +601,6 @@ insert into public.organization_settings (key, value, visible) values
   ('org.seat', '{"en":"Example City"}'::jsonb, true),
   ('org.nip', '{"en":"1234567890"}'::jsonb, true),
   ('org.regon', '{"en":"123456789"}'::jsonb, true),
-  ('org.privacy_url', '{"en":"https://example.test/privacy"}'::jsonb, true),
   ('contact.email', '{"en":"contact@example.test"}'::jsonb, true),
   ('contact.phone', '{"en":"+00 000 000 000"}'::jsonb, true),
   ('contact.address', '{"en":"1 Example Street, 00000 Example City","pl":"ul. Przykladowa 1, 00-000 Example City","uk":"вул. Прикладова 1, 00000 Example City"}'::jsonb, true),

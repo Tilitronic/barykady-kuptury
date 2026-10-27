@@ -94,11 +94,6 @@ export interface OrganizationConfig {
    * SocialLinks renders nothing when this list is empty or a URL is empty.
    */
   socialLinks: SocialLink[];
-  /**
-   * Privacy policy page URL.
-   * Renders in the footer only when non-empty.
-   */
-  privacyUrl: string;
 }
 
 /**
@@ -143,6 +138,5 @@ export const organization: OrganizationConfig = {
       label: "Barykady Kultury on Telegram",
       url: "https://t.me/barykadykultury"
     }
-  ],
-  privacyUrl: ""
+  ]
 };

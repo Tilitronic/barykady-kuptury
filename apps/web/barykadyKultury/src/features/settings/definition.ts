@@ -114,14 +114,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     defaultValue: scalar(organization.regon)
   },
   {
-    key: "org.privacy_url",
-    group: "general",
-    kind: "url",
-    localized: false,
-    labelKey: "admin.settings.fields.privacyUrl",
-    defaultValue: scalar(organization.privacyUrl)
-  },
-  {
     key: "contact.email",
     group: "contacts",
     kind: "email",

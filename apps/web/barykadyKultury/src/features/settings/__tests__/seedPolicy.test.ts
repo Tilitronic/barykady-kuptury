@@ -69,7 +69,6 @@ describe.each(["seed.sql", "seed.demo.sql"])(
       expect(block).toContain("Example City");
       expect(block).toContain("contact@example.test");
       expect(block).toContain("https://social.example.test/facebook");
-      expect(block).toContain("https://example.test/privacy");
     });
 
     it("ships identifier-shaped placeholders with invalid checksums", () => {

@@ -49,7 +49,6 @@ function rowsFixture(): SettingsFixtureRow[] {
     scalar("org.seat", "Poznań"),
     scalar("org.nip", "7831961912"),
     scalar("org.regon", "545503070"),
-    scalar("org.privacy_url", ""),
     scalar("contact.email", EMAIL),
     scalar("contact.phone", PHONE),
     scalar("contact.address", "ul. Testowa 1, 00-000 Poznań"),
@@ -188,8 +187,8 @@ test.describe("organization settings visibility", () => {
     const payload = settings.savedPayloads[0] as {
       p_changes: { key: string }[];
     };
-    // Complete vocabulary (16 editable facts), not just the Contacts tab.
-    expect(payload.p_changes).toHaveLength(16);
+    // Complete vocabulary (15 editable facts), not just the Contacts tab.
+    expect(payload.p_changes).toHaveLength(15);
     expect(payload.p_changes.map(change => change.key)).toContain(
       "contact.email"
     );
