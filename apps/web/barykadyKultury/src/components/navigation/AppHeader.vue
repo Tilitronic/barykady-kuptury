@@ -76,9 +76,10 @@
       name. `no-swipe-open` is deliberate: Quasar's edge opener sits above the
       fixed header and would intercept the hamburger / phone search strip.
 
-      QDrawer does not trap focus (documented upstream). The existing tested
-      contract — Escape closes and `closeMenu` returns focus to the trigger —
-      is therefore kept in AppHeader rather than delegated to Quasar.
+      QDrawer does not trap focus by itself. Because this is a modal
+      navigation surface with a backdrop, AppHeader installs `useFocusTrap`
+      while the drawer is open and the page behind cannot be reached by Tab.
+      Escape still closes and `closeMenu` returns focus to the trigger.
     -->
     <BkDrawer
       v-else
@@ -90,7 +91,12 @@
       bordered
       no-swipe-open
     >
-      <div class="app-header__drawer-inner" @keydown="handleNavKeydown">
+      <div
+        ref="drawerContentRef"
+        class="app-header__drawer-inner"
+        tabindex="-1"
+        @keydown="handleNavKeydown"
+      >
         <nav
           id="app-nav"
           data-testid="main-nav"
@@ -182,6 +188,7 @@ import SiteSearch from "@/components/search/SiteSearch.vue";
 import MobileBottomNav from "@/components/navigation/MobileBottomNav.vue";
 import SocialLinks from "@/components/navigation/SocialLinks.vue";
 import ThemeToggle from "@/components/ThemeToggle.vue";
+import { useFocusTrap } from "@/composables/useFocusTrap";
 import { mainNavItems, type NavItem } from "@/config/navigation";
 import { DEFAULT_LOCALE, isLocale } from "@/features/i18n/locales";
 import { useOrganizationConfig } from "@/features/settings/state";
@@ -201,8 +208,9 @@ import { useOrganizationConfig } from "@/features/settings/state";
  * workarounds (DESIGN_SYSTEM.md §4, §6).
  *
  * Escape closes the menu from any focused child and returns focus to the
- * trigger. The drawer does not trap focus; that is the documented upstream
- * QDrawer behaviour and the spec only requires focus return.
+ * trigger. The drawer is modal below 1280 px, so opening it installs a focus
+ * trap: Tab/Shift+Tab wrap inside the drawer, and the page behind the backdrop
+ * is not a tab stop. The desktop inline navigation is never trapped.
  */
 
 const { t } = useI18n();
@@ -222,6 +230,13 @@ const isMenuOpen = ref(false);
 
 /** Reference to the toggle so focus can be restored on close. */
 const triggerRef = ref<InstanceType<typeof BkButton> | null>(null);
+
+/**
+ * Reference to the drawer's content root. The trap needs the real element so
+ * it can recompute the focusable set from the current DOM, not from a snapshot
+ * taken when the drawer opened.
+ */
+const drawerContentRef = ref<HTMLElement | null>(null);
 
 /*
  * Phone band: viewport < 600 px (documented breakpoint of this lane). In
@@ -287,6 +302,16 @@ onBeforeUnmount(() => {
 watch(isDrawerBand, inDrawerBand => {
   if (!inDrawerBand) isMenuOpen.value = false;
 });
+
+/**
+ * Trap only the overlay/mobile drawer. At >= 1280 px the drawer is not
+ * mounted at all and the inline navigation keeps native tab order.
+ */
+const isDrawerTrapActive = computed(
+  () => isDrawerBand.value && isMenuOpen.value
+);
+
+useFocusTrap(drawerContentRef, isDrawerTrapActive);
 
 /** Drawer landmark name: "Main navigation" normally; "Full menu" in the
  *  phone band, where the bottom bar is the main navigation. */

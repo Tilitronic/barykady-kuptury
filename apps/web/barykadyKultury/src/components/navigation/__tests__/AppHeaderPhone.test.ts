@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 
 import BkLayout from "@/components/bk/BkLayout.vue";
 import AppHeader from "@/components/navigation/AppHeader.vue";
+import { focusableElementsIn } from "@/composables/useFocusTrap";
 import { routes } from "@/router/routes";
 import { createTestI18n } from "@/test-utils/mount";
 import { Quasar } from "quasar";
@@ -92,6 +93,56 @@ describe("AppHeader — phone band", () => {
       .filter(nav => nav.attributes("aria-label") === "Main navigation");
     expect(navs).toHaveLength(1);
     expect(navs[0]!.attributes("data-testid")).toBe("bottom-nav");
+  });
+
+  it("traps Tab inside the open drawer and still returns focus to the burger", async () => {
+    stubPhoneBand(true);
+    const wrapper = await mountHeader();
+
+    const trigger = wrapper.get("[data-testid='menu-trigger']");
+    await trigger.trigger("click");
+    await flushPromises();
+
+    // Opening a modal drawer moves focus into the surface…
+    const panel = wrapper.get("#app-panel").element as HTMLElement;
+    const focusable = focusableElementsIn(panel);
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    expect(document.activeElement).toBe(first);
+
+    // …Tab wraps at the last control, Shift+Tab at the first.
+    last.focus();
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Tab",
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    expect(document.activeElement).toBe(first);
+
+    first.focus();
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Tab",
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    expect(document.activeElement).toBe(last);
+
+    // Closing still hands focus back to the trigger (unchanged contract).
+    panel.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true
+      })
+    );
+    await flushPromises();
+    expect(trigger.attributes("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger.element);
   });
 
   it("tablet/desktop keep the search in the controls cluster and one 'Main navigation' drawer", async () => {

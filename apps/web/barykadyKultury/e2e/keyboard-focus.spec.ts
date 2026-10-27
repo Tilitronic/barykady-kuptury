@@ -270,6 +270,78 @@ test.describe("T-032 critical keyboard-only journeys", () => {
     });
   });
 
+  test.describe("mobile drawer at 360x640 — Tab containment", () => {
+    test.use({ viewport: MOBILE_VIEWPORT });
+
+    test("Tab wraps from the last control to the first and Shift+Tab wraps back", async ({
+      page
+    }) => {
+      await mockSupabaseRest(page);
+      await page.goto("/en");
+
+      const trigger = page.getByTestId("menu-trigger");
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+      // First focusable in the drawer is the first nav destination. The
+      // language disclosure is the last control and opens its option list on
+      // focus, so it also proves the trap recomputes the set at keydown time.
+      const drawer = page.getByTestId("main-nav");
+      const firstControl = drawer.getByRole("link", { name: "Contact" });
+      const languageTrigger = page
+        .locator("#app-panel")
+        .getByRole("button", { name: /Language/ });
+      const languageOptions = page.locator(
+        "#app-panel .language-switcher__option"
+      );
+      await expect(languageTrigger).toBeVisible();
+
+      // Opening a modal drawer moved focus inside.
+      await expect(firstControl).toBeFocused();
+
+      // Focusing the disclosure opens its option list; its last option is now
+      // the drawer's true last focusable. Tab must wrap to Contact.
+      await languageTrigger.focus();
+      await expect(languageOptions.first()).toBeVisible();
+      const lastOption = languageOptions.last();
+      await lastOption.focus();
+      await page.keyboard.press("Tab");
+      await expect(firstControl).toBeFocused();
+      await expect(languageOptions.first()).toBeHidden();
+
+      // With the disclosure collapsed again, the trigger is the last
+      // focusable; Shift+Tab from Contact must wrap to it.
+      await firstControl.focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect(languageTrigger).toBeFocused();
+    });
+  });
+
+  test("desktop inline navigation is not trapped (1280 px)", async ({
+    page
+  }) => {
+    await mockSupabaseRest(page);
+    await page.goto("/en");
+
+    // The drawer is not mounted above the 1279 px band.
+    await expect(page.getByTestId("menu-trigger")).toBeHidden();
+    await expect(page.locator("aside")).toHaveCount(0);
+
+    const events = page
+      .getByTestId("main-nav")
+      .getByRole("link", { name: "Events" });
+    await events.focus();
+    await page.keyboard.press("Tab");
+
+    // Native order continues into the controls cluster; a trap would have
+    // wrapped back to the Contact nav link instead.
+    await expect(page.getByTestId("site-search-trigger")).toBeFocused();
+    await expect(
+      page.getByTestId("main-nav").getByRole("link", { name: "Contact" })
+    ).not.toBeFocused();
+  });
+
   test("a mocked admin session reaches the dashboard helper", async ({
     page
   }) => {

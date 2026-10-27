@@ -28,11 +28,14 @@ import { QDrawer } from "quasar";
  * region. `label` becomes `aria-label`; an explicit call-site `aria-label`
  * attr still wins.
  *
- * WHY the wrapper does NOT trap focus: QDrawer documents that it never traps
- * or moves focus, and the application's tested drawer contract is Escape
- * closes and focus returns to the trigger (AppHeader.closeMenu). The seam
- * keeps that behaviour; it does not invent a trap that would break the
- * keyboard journeys.
+ * WHY the wrapper itself does not trap focus: QDrawer documents that it never
+ * traps or moves focus. That is correct for a permanent in-flow drawer, but a
+ * drawer rendered with a backdrop is a modal navigation surface, and the page
+ * behind it must not remain a tab stop. The policy therefore belongs to the
+ * consumer, which knows whether the surface is modal: AppHeader installs
+ * `useFocusTrap` while its overlay drawer is open (below 1280 px) and keeps
+ * the tested Escape/focus-return contract. A future non-modal drawer can omit
+ * the trap without fighting the seam.
  *
  * MOTION: QLayout.sass hard-codes the drawer transition at 0.12 s, outside
  * the `--motion-duration` token. The style block below re-binds it so
