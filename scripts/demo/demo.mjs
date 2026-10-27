@@ -34,9 +34,9 @@ import {
   canConnect,
   devBaseUrl,
   devPort,
+  ensureCalendarMock,
   ensureSupabase,
   isProcessAlive,
-  MOCK_MARKER,
   mockBaseUrl,
   mockPort,
   mockReady,
@@ -71,70 +71,6 @@ Smoke-test a running environment with: pnpm demo:check
 }
 
 /**
- * Starts (or reuses) the calendar mock. A healthy server without a PID file is
- * treated as a standalone `pnpm demo:calendar` and reused; a port held by an
- * unhealthy process is a hard error so the proxy cannot silently point at
- * nothing.
- */
-async function ensureMock() {
-  const port = mockPort();
-  const pid = readPid("calendar-mock");
-
-  if (pid && isProcessAlive(pid) && pidMatches(pid, MOCK_MARKER, REPO_ROOT)) {
-    const ready = await mockReady(port);
-    if (ready.ok) {
-      console.log(`demo: calendar mock already running (PID ${pid}, port ${port})`);
-      return { pid, port, reused: true };
-    }
-
-    console.log(
-      "demo: calendar mock PID is alive but not answering on the configured port — restarting it…"
-    );
-    await stopPidFile("calendar-mock", MOCK_MARKER, { cwd: REPO_ROOT });
-  } else if (pid) {
-    removePid("calendar-mock");
-  }
-
-  const already = await mockReady(port);
-  if (already.ok) {
-    console.log(
-      `demo: a calendar mock is already answering on port ${port}; reusing it ` +
-        "(it is not tracked by `pnpm demo:stop`)."
-    );
-    return { pid: null, port, reused: true };
-  }
-
-  if (await canConnect(port)) {
-    throw new Error(
-      portInUseMessage("calendar mock", port, "CALENDAR_MOCK_PORT")
-    );
-  }
-  console.log(`demo: starting the calendar mock on port ${port}…`);
-  const child = startDetached(
-    "calendar-mock",
-    "bun",
-    [join(REPO_ROOT, "mock", "calendar", "server.ts")],
-    { env: { CALENDAR_MOCK_PORT: String(port) } }
-  );
-
-  try {
-    await waitFor("calendar mock", async () => (await mockReady(port)).ok, {
-      timeoutMs: 20_000,
-      intervalMs: 300
-    });
-  } catch (error) {
-    await stopPidFile("calendar-mock", MOCK_MARKER, { cwd: REPO_ROOT });
-    throw new Error(
-      `${error.message}\n--- .demo/logs/calendar-mock.log ---\n${tailLog(
-        "calendar-mock"
-      )}`
-    );
-  }
-
-  return { pid: child.pid, port, reused: false };
-}
-
-/**
  * Starts (or reuses) the Quasar dev server. The dev server is intentionally
  * not reused when a foreign process owns the port: a server started before
  * `.env.local` was written would keep stale Supabase credentials.
@@ -146,7 +82,9 @@ async function ensureDev() {
 
   if (pid && isProcessAlive(pid) && pidMatches(pid, DEV_MARKER, REPO_ROOT)) {
     if (await appReady(base)) {
-      console.log(`demo: Quasar dev server already running (PID ${pid}, ${base})`);
+      console.log(
+        `demo: Quasar dev server already running (PID ${pid}, ${base})`
+      );
       return { pid, port, reused: true };
     }
 
@@ -159,7 +97,9 @@ async function ensureDev() {
   }
 
   if (await canConnect(port)) {
-    throw new Error(portInUseMessage("Quasar dev server", port, "DEMO_DEV_PORT"));
+    throw new Error(
+      portInUseMessage("Quasar dev server", port, "DEMO_DEV_PORT")
+    );
   }
 
   console.log(`demo: starting the Quasar dev server on ${base}…`);
@@ -231,13 +171,17 @@ async function main() {
   const status = ensureSupabase({ start: true });
   prepareDatabase();
 
-  console.log("\ndemo: applying the demo dataset, assets and users (idempotent)…\n");
+  console.log(
+    "\ndemo: applying the demo dataset, assets and users (idempotent)…\n"
+  );
   run("bun", [SETUP_SCRIPT], { inherit: true, timeout: 600_000 });
 
   writeEnvLocal(status);
-  console.log("demo: wrote apps/web/barykadyKultury/.env.local (VITE_* only)\n");
+  console.log(
+    "demo: wrote apps/web/barykadyKultury/.env.local (VITE_* only)\n"
+  );
 
-  const mock = await ensureMock();
+  const mock = await ensureCalendarMock();
   const dev = await ensureDev();
 
   // A final probe makes the command truthful even if a reused server is

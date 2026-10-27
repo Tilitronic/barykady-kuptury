@@ -4,7 +4,7 @@
   "private": true,
   "description": "Repository root scripts for the Barykady Kultury website",
   "scripts": {
-    "dev": "pnpm --dir apps/web/barykadyKultury dev",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --dir apps/web/barykadyKultury build",
     "lint": "pnpm --dir apps/web/barykadyKultury lint",
     "lint:check": "pnpm --dir apps/web/barykadyKultury lint:check",

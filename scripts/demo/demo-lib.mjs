@@ -38,7 +38,10 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+export const REPO_ROOT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../.."
+);
 export const APP_DIR = join(REPO_ROOT, "apps/web/barykadyKultury");
 export const DEMO_DIR = join(REPO_ROOT, ".demo");
 export const PID_DIR = join(DEMO_DIR, "pids");
@@ -165,11 +168,32 @@ export function supabase(args, options = {}) {
   );
 }
 
+export const BUN_INSTALL_MESSAGE =
+  "this workflow is Bun-based. Install Bun (https://bun.sh) and re-run.";
+
+/**
+ * Guards scripts that execute *inside* Bun (`pnpm demo` and friends).
+ * `typeof Bun` only exists in that runtime, so this catches "ran the .mjs file
+ * with Node by mistake" rather than "Bun is not installed".
+ */
 export function assertBun() {
   if (typeof Bun === "undefined") {
-    throw new Error(
-      "this workflow is Bun-based. Install Bun (https://bun.sh) and re-run."
-    );
+    throw new Error(BUN_INSTALL_MESSAGE);
+  }
+}
+
+/**
+ * Guards a Node entry point that shells out to Bun (e.g. `scripts/dev.mjs`).
+ * Same actionable message as `assertBun`, but it probes the binary because the
+ * `Bun` global is absent outside the Bun runtime.
+ */
+export function assertBunCommand() {
+  const result = run("bun", ["--version"], {
+    allowFailure: true,
+    timeout: 15_000
+  });
+  if (result.status !== 0) {
+    throw new Error(BUN_INSTALL_MESSAGE);
   }
 }
 
@@ -540,6 +564,26 @@ export async function stopPidFile(
 }
 
 /**
+ * Stops a specific PID after proving it is still the expected process.
+ *
+ * `scripts/dev.mjs` owns the mock it starts for the lifetime of one developer
+ * session, but it does not own the PID file the way `demo:stop` does. Looking
+ * up the PID again could target a mock started later by `pnpm demo`, so the
+ * caller passes the exact PID it spawned and this function re-verifies the
+ * command-line marker and working directory before signalling.
+ *
+ * Returns `false` when the process is gone or its identity no longer matches;
+ * in both cases nothing is killed.
+ */
+export async function stopProcessByPid(pid, marker, { cwd = null } = {}) {
+  if (!isProcessAlive(pid)) return false;
+  if (!pidMatches(pid, marker, cwd)) return false;
+
+  await terminate(pid);
+  return true;
+}
+
+/**
  * Starts a detached background process in its own process group and records
  * its PID. Output goes to `.demo/logs/<name>.log` so `demo:check` failures can
  * show the last useful lines without mixing them into the console.
@@ -644,6 +688,85 @@ export async function mockReady(port = mockPort()) {
   }
 }
 
+/**
+ * Starts (or reuses) the calendar mock. A healthy server without a PID file is
+ * treated as a standalone `pnpm demo:calendar` and reused; a port held by an
+ * unhealthy process is a hard error so the Vite proxy cannot silently point at
+ * nothing.
+ *
+ * `startedByThisRun` is the ownership flag: `scripts/dev.mjs` stops the mock on
+ * exit only when it is `true`, so a mock prepared by `pnpm demo` survives a dev
+ * session. `label` and `retryHint` keep each caller's console wording and
+ * recovery command intact — `pnpm demo` must not start saying "dev:".
+ */
+export async function ensureCalendarMock({
+  label = "demo",
+  retryHint = "pnpm demo"
+} = {}) {
+  const port = mockPort();
+  const pid = readPid("calendar-mock");
+
+  if (pid && isProcessAlive(pid) && pidMatches(pid, MOCK_MARKER, REPO_ROOT)) {
+    const ready = await mockReady(port);
+    if (ready.ok) {
+      console.log(
+        `${label}: calendar mock already running (PID ${pid}, port ${port})`
+      );
+      return { pid, port, reused: true, startedByThisRun: false };
+    }
+
+    console.log(
+      `${label}: calendar mock PID is alive but not answering on the configured port — restarting it…`
+    );
+    await stopPidFile("calendar-mock", MOCK_MARKER, { cwd: REPO_ROOT });
+  } else if (pid) {
+    removePid("calendar-mock");
+  }
+
+  const already = await mockReady(port);
+  if (already.ok) {
+    console.log(
+      `${label}: a calendar mock is already answering on port ${port}; reusing it ` +
+        "(it is not tracked by `pnpm demo:stop`)."
+    );
+    return { pid: null, port, reused: true, startedByThisRun: false };
+  }
+
+  if (await canConnect(port)) {
+    throw new Error(
+      portInUseMessage("calendar mock", port, "CALENDAR_MOCK_PORT", retryHint)
+    );
+  }
+  console.log(`${label}: starting the calendar mock on port ${port}…`);
+  const child = startDetached(
+    "calendar-mock",
+    "bun",
+    [join(REPO_ROOT, "mock", "calendar", "server.ts")],
+    { env: { CALENDAR_MOCK_PORT: String(port) } }
+  );
+
+  try {
+    await waitFor("calendar mock", async () => (await mockReady(port)).ok, {
+      timeoutMs: 20_000,
+      intervalMs: 300
+    });
+  } catch (error) {
+    await stopPidFile("calendar-mock", MOCK_MARKER, { cwd: REPO_ROOT });
+    throw new Error(
+      `${error.message}\n--- .demo/logs/calendar-mock.log ---\n${tailLog(
+        "calendar-mock"
+      )}`
+    );
+  }
+
+  return {
+    pid: child.pid,
+    port,
+    reused: false,
+    startedByThisRun: true
+  };
+}
+
 export async function appReady(base = devBaseUrl()) {
   try {
     const response = await fetchWithTimeout(`${base}/en`, {
@@ -661,11 +784,11 @@ export function tailLog(name, lines = 25) {
   return tail(readFileSync(path, "utf8"), lines);
 }
 
-export function portInUseMessage(label, port, variable) {
+export function portInUseMessage(label, port, variable, command = "pnpm demo") {
   return (
     `port ${port} is already in use (${label}). Stop that process or pick a free port:\n` +
     `  ss -ltnp | grep :${port}\n` +
-    `  ${variable}=<free-port> pnpm demo`
+    `  ${variable}=<free-port> ${command}`
   );
 }
 
