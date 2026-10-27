@@ -103,7 +103,12 @@ test.describe("admin projects", () => {
     );
 
     await anonPage.goto("/en/projects");
-    await expect(anonPage.getByRole("link", { name: TITLE })).toBeVisible();
+    // Scoped to the list: the projects page also renders a TOC link with the
+    // same accessible name (the project title), so an unscoped role query is
+    // ambiguous by design.
+    await expect(
+      anonPage.getByTestId("projects-list").getByRole("link", { name: TITLE })
+    ).toBeVisible();
     await anonPage.goto(`/en/projects/${SLUG}`);
     await expect(
       anonPage.getByRole("heading", { level: 1, name: TITLE })

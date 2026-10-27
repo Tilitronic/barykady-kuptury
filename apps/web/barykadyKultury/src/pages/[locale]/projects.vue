@@ -44,7 +44,7 @@
         compatibility targets (see `deepLinkHash`).
       -->
       <div v-else class="projects-page__content">
-        <ul id="all" class="projects-grid">
+        <ul id="all" class="projects-grid" data-testid="projects-list">
           <ProjectCard
             v-for="project in orderedProjects"
             :id="projectAnchorId(project)"
