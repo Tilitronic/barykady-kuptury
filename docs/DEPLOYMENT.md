@@ -39,6 +39,32 @@ Related runbooks:
 
 ---
 
+## 0.5 Zero to live — the ordered path
+
+Use this as the index; each step links to the detailed section below. Nothing
+here is optional, and the order matters: the admin user can only be created
+after the hosted project exists, and the CSP pin only works when the production
+URL is known at build time.
+
+| # | Step | Detail |
+|---|---|---|
+| 1 | Create the Supabase project and note `https://<project-ref>.supabase.co`, the publishable key, and the secret key | §2.1 |
+| 2 | `supabase link --project-ref <project-ref>` then `supabase db push` (migrations only — never dashboard edits) | §2.2 |
+| 3 | Create the storage buckets and policies | §2.3 |
+| 4 | Hosted auth settings: password ≥12 with mixed case+digits, TOTP MFA on, sessions 12 h / 4 h idle, JWT 3600 s | §2.4 |
+| 5 | **Create the root administrator** and send the set-password link; then enrol that account in TOTP | §2.5 |
+| 6 | Create the Netlify site from the repo root; set build/publish exactly as `netlify.toml` | §3.1–§3.2 |
+| 7 | Set env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SITE_URL` (browser) and `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (server). Never mix the scopes | §3.4, `docs/environment.md` |
+| 8 | Deploy, then confirm the build log does **not** print `[csp] … falling back` (that means the CSP kept the wildcard) | §3.5 |
+| 9 | Google Calendar: public calendar + API key restricted to the Calendar API, then `GOOGLE_CALENDAR_ID` + `GOOGLE_CALENDAR_API_KEY` (server scope) | §4, `docs/GOOGLE_CALENDAR.md` |
+| 10 | Verify: `VITE_SUPABASE_URL=https://<project-ref>.supabase.co pnpm verify:deploy`, then the post-deploy smoke list | §5 |
+| 11 | First sign-in: root admin signs in, enrols TOTP, creates the first real project and marks it pinned | §2.5, §5 |
+
+**Root user — create it now?** No. Local `admin@demo.local` is a demo fixture and
+must never reach production. The root administrator is a production step (§2.5)
+because the Admin API call needs the **hosted** project's secret key and a real
+email address. Create it after step 4, before the first deploy sign-in.
+
 ## 1. Prerequisites
 
 ### 1.1 Toolchain
