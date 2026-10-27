@@ -87,6 +87,12 @@ describe("MobileBottomNav", () => {
     const wrapper = await mountNav();
     const more = wrapper.get("[data-testid='bottom-nav-more']");
 
+    // T-049 Phase 2: flat BkButton keeps the quiet item weight while the
+    // shared item class keeps the 48 px target and E2E selector stable.
+    expect(more.element.tagName).toBe("BUTTON");
+    expect(more.attributes("type")).toBe("button");
+    expect(more.classes()).toContain("q-btn--flat");
+    expect(more.classes()).toContain("mobile-bottom-nav__item");
     expect(more.attributes("aria-expanded")).toBe("false");
     expect(more.attributes("aria-controls")).toBe("app-panel");
 

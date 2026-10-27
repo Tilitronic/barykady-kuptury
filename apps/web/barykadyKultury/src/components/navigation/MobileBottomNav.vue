@@ -57,8 +57,16 @@
       </li>
 
       <li>
-        <button
+        <!--
+          T-049 Phase 2: flat BkButton. It is not an active section, so the
+          demanding variant would give it the wrong visual weight; the shared
+          item class keeps the 48 px target and the existing E2E selector.
+          The drawer still owns focus/aria-expanded state (this button only
+          mirrors it).
+        -->
+        <BkButton
           type="button"
+          variant="flat"
           class="mobile-bottom-nav__item mobile-bottom-nav__more focus-ring"
           data-testid="bottom-nav-more"
           :aria-expanded="menuOpen"
@@ -73,7 +81,7 @@
             </svg>
           </span>
           <span class="mobile-bottom-nav__label">{{ t("nav.more") }}</span>
-        </button>
+        </BkButton>
       </li>
     </ul>
   </nav>
@@ -84,6 +92,7 @@ import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import { BkButton } from "@/components/bk";
 import { mainNavItems, type NavItem } from "@/config/navigation";
 
 /**
@@ -228,9 +237,29 @@ function iconFor(routeName: string) {
   width: 100%;
   border: 0;
   border-top: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
   font: inherit;
   cursor: pointer;
+  /*
+   * The flat variant paints `.text-primary` with `!important`; More is a
+   * quiet item that never carries the active state, so keep the same muted
+   * token as the other inactive entries (and the same link-coloured hover).
+   */
+  color: var(--color-text-muted) !important;
+}
+
+.mobile-bottom-nav__more:hover {
+  color: var(--color-link) !important;
+}
+
+/*
+ * QBtn wraps slot content in its own flex row. Re-stack the glyph above the
+ * label so More matches the router-link items instead of reading side-by-side.
+ */
+.mobile-bottom-nav__more :deep(.q-btn__content) {
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 .mobile-bottom-nav__label {

@@ -23,15 +23,21 @@
       >
         {{ t("admin.denied.switchAccount") }}
       </RouterLink>
-      <button
+      <!--
+        T-049 Phase 2: the quieter of the two exits is an outline BkButton.
+        The visible label is the accessible name, and QBtn's `disable` state
+        renders the native `disabled` attribute alongside the call-site
+        `aria-busy` contract.
+      -->
+      <BkButton
         type="button"
+        variant="outline"
         class="admin-denied__sign-out focus-ring"
+        :label="t('admin.signOut')"
         :aria-busy="signingOut"
-        :disabled="signingOut"
+        :disable="signingOut"
         @click="onSignOut"
-      >
-        {{ t("admin.signOut") }}
-      </button>
+      />
     </div>
   </div>
 </template>
@@ -41,6 +47,7 @@ import { computed, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import { BkButton } from "@/components/bk";
 import {
   ADMIN_SIGN_IN_NAME,
   adminRouteTarget
@@ -91,7 +98,19 @@ const switchAccountTarget = computed(() =>
   adminRouteTarget(ADMIN_SIGN_IN_NAME, currentLocale.value)
 );
 
-async function onSignOut(): Promise<void> {
+/**
+ * QBtn does not take focus on a pointer click (unlike a native button), so
+ * the activation is nudged back onto the control before it becomes busy.
+ * Keyboard activation already focuses through QBtn's own handler.
+ */
+function focusActivatedControl(event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus();
+  }
+}
+
+async function onSignOut(event: MouseEvent): Promise<void> {
+  focusActivatedControl(event);
   signingOut.value = true;
   try {
     await signOut();
@@ -140,23 +159,31 @@ async function onSignOut(): Promise<void> {
   border-color: var(--color-accent);
 }
 
+/*
+ * Sizing from the native control. The outline variant supplies the transparent
+ * fill + hairline; its currentColor border and `.text-primary !important`
+ * label are re-pointed at the neutral tokens this quiet exit used (danger
+ * hairline on hover stays the non-colour confirmation of the exit).
+ */
 .admin-denied__sign-out {
   padding: 0.625rem 1.25rem;
-  border: 1px solid var(--color-border);
   border-radius: 0.375rem;
-  background: transparent;
-  color: var(--color-text);
+  color: var(--color-text) !important;
+  /* QBtn fixes 14 px; the native control inherited the page font. */
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.admin-denied__sign-out:hover {
+.admin-denied__sign-out::before {
+  border-color: var(--color-border);
+}
+
+.admin-denied__sign-out:hover::before {
   border-color: var(--color-danger);
 }
 
 .admin-denied__sign-out:disabled {
-  color: var(--color-disabled-text);
+  color: var(--color-disabled-text) !important;
   cursor: wait;
 }
 </style>

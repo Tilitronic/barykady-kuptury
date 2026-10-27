@@ -255,6 +255,12 @@ describe("events page", () => {
     expect(busy.attributes("disabled")).toBeDefined();
     expect(busy.attributes("aria-busy")).toBe("true");
     expect(busy.text()).toBe("Try again");
+    // T-049 Phase 2: the primary BkButton keeps the recovery action's
+    // filled weight, and the handler restores the focus a native button
+    // would have received on click (QBtn does not focus itself).
+    expect(busy.classes()).toContain("q-btn--unelevated");
+    expect(busy.attributes("type")).toBe("button");
+    expect(focusSpy.mock.contexts).toContain(busy.element);
 
     // Success: keyboard users land on the result and the live region
     // announces the outcome with the count.
@@ -287,6 +293,8 @@ describe("events page", () => {
 
     const retry = wrapper.get(".events-page__retry");
     expect(retry.element.tagName).toBe("BUTTON");
+    // D2 keeps retry as the filled primary action of the failure block.
+    expect(retry.classes()).toContain("q-btn--unelevated");
 
     // Recover on retry.
     fetchImpl.mockImplementation(() => okBody([calendarEvent()]));

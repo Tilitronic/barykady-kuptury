@@ -52,15 +52,21 @@
         {{ t("events.calendarUnavailable") }}
       </p>
       <p class="events-page__unavailable-actions">
-        <button
+        <!--
+          T-049 Phase 2: D2 keeps retry as the failure block's primary action,
+          so the BkButton uses the filled `primary` variant. QBtn's `disable`
+          state renders the native `disabled` attribute the old button had,
+          while the call site still owns `aria-busy`.
+        -->
+        <BkButton
           type="button"
+          variant="primary"
           class="events-page__retry events-page__action--primary focus-ring"
-          :disabled="retrying"
+          :label="t('events.retry')"
+          :disable="retrying"
           :aria-busy="retrying ? 'true' : undefined"
           @click="onRetry"
-        >
-          {{ t("events.retry") }}
-        </button>
+        />
         <RouterLink
           class="events-page__contact events-page__action--ghost focus-ring"
           :to="contactPath"
@@ -154,7 +160,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
-import { BkSkeleton } from "@/components/bk";
+import { BkButton, BkSkeleton } from "@/components/bk";
 import { useI18n } from "vue-i18n";
 
 import EventCard from "@/components/events/EventCard.vue";
@@ -194,7 +200,16 @@ const { result, retry } = useEvents(currentLocale);
 const retrying = ref(false);
 const listRef = ref<HTMLElement | null>(null);
 
-function onRetry(): void {
+/**
+ * QBtn does not take focus on a pointer click the way a native button does
+ * (keyboard activation already focuses itself). The failure block keeps this
+ * control mounted through the busy round trip specifically so focus survives
+ * (M1), so restore the activation focus explicitly before disabling it.
+ */
+function onRetry(event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus();
+  }
   retrying.value = true;
   retry();
 }
@@ -379,7 +394,23 @@ function projectPath(event: EventView): string | null {
   margin: 0;
 }
 
-.events-page__action--primary,
+/*
+ * D2: retry is the primary action (filled accent, as on the support page);
+ * the contact fallback stays the bordered ghost so the two read as one
+ * choice, not two equal buttons. The primary fill/elevation come from
+ * BkButton's `primary` variant, so only the shared sizing/type treatment
+ * remains on the seam root.
+ */
+.events-page__action--primary {
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: break-word;
+}
+
 .events-page__action--ghost {
   display: inline-flex;
   align-items: center;
@@ -392,18 +423,6 @@ function projectPath(event: EventView): string | null {
   text-decoration: underline;
   cursor: pointer;
   overflow-wrap: break-word;
-}
-
-/* D2: retry is the primary action (filled accent, as on the support page);
-   the contact fallback stays the bordered ghost so the two read as one
-   choice, not two equal buttons. */
-.events-page__action--primary {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
-.events-page__action--ghost {
   background-color: transparent;
   border-color: var(--color-link);
   color: var(--color-link);
@@ -415,7 +434,8 @@ function projectPath(event: EventView): string | null {
 }
 
 .events-page__action--primary[disabled] {
-  opacity: 0.6;
+  /* QBtn's own disabled rule is `!important` (opacity .7). */
+  opacity: 0.6 !important;
   cursor: progress;
 }
 </style>

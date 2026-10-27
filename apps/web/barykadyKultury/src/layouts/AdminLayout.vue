@@ -179,16 +179,22 @@
           authenticated non-admin sitting on the denial page, whose only
           useful action is leaving the session.
         -->
-        <button
+        <!--
+          T-049 Phase 2: sign-out is a quiet outline BkButton — a hairline
+          control, not a filled primary action. QBtn renders the native
+          `disabled` attribute and the `aria-busy` state still comes from the
+          call site, so the busy contract is unchanged.
+        -->
+        <BkButton
           v-if="isAuthenticated"
           type="button"
+          variant="outline"
           class="admin-layout__sign-out focus-ring"
+          :label="t('admin.signOut')"
           :aria-busy="signingOut"
-          :disabled="signingOut"
+          :disable="signingOut"
           @click="onSignOut"
-        >
-          {{ t("admin.signOut") }}
-        </button>
+        />
       </div>
     </header>
 
@@ -203,6 +209,7 @@ import { computed, ref } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
+import { BkButton } from "@/components/bk";
 import BrandLogo from "@/components/brand/BrandLogo.vue";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 import ThemeToggle from "@/components/ThemeToggle.vue";
@@ -281,11 +288,25 @@ function skipToMain(): void {
 }
 
 /**
+ * QBtn does not move focus to itself on pointer activation the way a native
+ * `<button>` does; it only routes focus through its focus helper for keyboard
+ * activation. Sign-out is the session's only exit, and a failed attempt keeps
+ * the control on screen, so restore the old focus behaviour explicitly before
+ * the busy state disables it.
+ */
+function focusActivatedControl(event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus();
+  }
+}
+
+/**
  * Sign out, then leave the private surface entirely (ticket: sign-out clears
  * session + private UI and navigates to the public home). The reactive status
  * flips to anonymous first, so admin chrome is gone even mid-navigation.
  */
-async function onSignOut(): Promise<void> {
+async function onSignOut(event: MouseEvent): Promise<void> {
+  focusActivatedControl(event);
   signingOut.value = true;
   try {
     await signOut();
@@ -411,23 +432,32 @@ async function onSignOut(): Promise<void> {
 
 /* ── Sign-out button ────────────────────────────────────────────────────── */
 
+/*
+ * Sizing from the native control. BkButton's outline variant draws the 1 px
+ * hairline from currentColor and paints its label with Quasar's
+ * `.text-primary !important`; the sign-out is a quiet neutral action, so we
+ * re-assert the form tokens (including the old accent hover border).
+ */
 .admin-layout__sign-out {
   padding: 0.375rem 0.875rem;
-  border: 1px solid var(--color-form-border);
   border-radius: 0.375rem;
-  background: var(--color-form-bg);
-  color: var(--color-text);
+  background: var(--color-form-bg) !important;
+  color: var(--color-text) !important;
+  /* QBtn fixes 14 px; the native control inherited the header font. */
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.admin-layout__sign-out:hover {
+.admin-layout__sign-out::before {
+  border-color: var(--color-form-border);
+}
+
+.admin-layout__sign-out:hover::before {
   border-color: var(--color-accent);
 }
 
 .admin-layout__sign-out:disabled {
-  color: var(--color-disabled-text);
+  color: var(--color-disabled-text) !important;
   cursor: wait;
 }
 

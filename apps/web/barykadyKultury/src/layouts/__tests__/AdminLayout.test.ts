@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
+import { Quasar } from "quasar";
 import { describe, expect, it, vi } from "vitest";
 import type { Session, User } from "@supabase/supabase-js";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -76,7 +77,9 @@ async function mountLayout(locale: "en" | "pl" | "uk" = "en") {
 
   const wrapper = mount(AdminLayout, {
     global: {
-      plugins: [createPinia(), createTestI18n(locale), router],
+      // T-049 Phase 2: sign-out is a BkButton (QBtn), so the layout now needs
+      // the Quasar plugin the real app installs globally.
+      plugins: [createPinia(), createTestI18n(locale), router, Quasar],
       stubs: { RouterView: true }
     }
   });
@@ -241,8 +244,14 @@ describe("sign-out", () => {
     await whenAuthReady();
 
     const wrapper = await mountLayout();
-    const button = wrapper.get("button.admin-layout__sign-out");
+    const button = wrapper.get<HTMLButtonElement>(
+      "button.admin-layout__sign-out"
+    );
     expect(button.text()).toBe("Sign out");
+    // T-049 Phase 2: the quiet action is an outline BkButton on the seam.
+    expect(button.attributes("type")).toBe("button");
+    expect(button.classes()).toContain("q-btn--outline");
+    expect(button.classes()).toContain("focus-ring");
 
     await button.trigger("click");
 
@@ -254,6 +263,21 @@ describe("sign-out", () => {
     await vi.waitFor(() => {
       expect(wrapper.router.currentRoute.value.path).toBe("/en");
     });
+  });
+
+  it("keeps activation focus on the sign-out control (QBtn does not focus on pointer click)", async () => {
+    configureAuth(fakeAuth(adminUser));
+    await whenAuthReady();
+
+    const wrapper = await mountLayout();
+    const button = wrapper.get<HTMLElement>("button.admin-layout__sign-out");
+    const focusSpy = vi.spyOn(button.element, "focus");
+
+    await button.trigger("click");
+
+    // The native button used to receive focus when clicked; QBtn does not,
+    // so the handler restores it explicitly (see AdminLayout.onSignOut).
+    expect(focusSpy).toHaveBeenCalled();
   });
 
   it("is hidden for anonymous visitors (the sign-in page has no session to clear)", async () => {
